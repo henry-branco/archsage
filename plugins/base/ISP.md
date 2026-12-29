@@ -253,7 +253,7 @@ utils/                 ←  becomes  →   string_utils/
 Now a downstream package that needs only string helpers pulls only
 `string_utils`, not the whole drawer.
 
-## How code-ranker detects ISP violations
+## How archsage detects ISP violations
 
 The structural signals:
 
@@ -261,10 +261,10 @@ The structural signals:
 |---|---|
 | Interface with > N methods (high method-count) | Possible fat interface. Threshold tunable per project. Future rule. |
 | Multiple implementations stubbing methods that fail/panic at runtime | Direct ISP smell. Requires AST inspection. Future rule. |
-| Interface imported by many packages but only one method called from most call sites | Fan-out asymmetry — most callers want a smaller surface. (Requires call-graph aggregation per method, which code-ranker already has partially via fn nodes.) |
+| Interface imported by many packages but only one method called from most call sites | Fan-out asymmetry — most callers want a smaller surface. (Requires call-graph aggregation per method, which archsage already has partially via fn nodes.) |
 | Package consumed by N packages where each only uses 1-2 of the package's M public items | "Kitchen sink" package. Detectable from existing graph. |
 
-A concrete future rule code-ranker could add:
+A concrete future rule archsage could add:
 
 **`fat-interface`**: interface has >= 7 public methods AND has >= 2
 implementations across the project AND no segregated extension

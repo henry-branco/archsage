@@ -1,9 +1,9 @@
 # How metrics are counted (in TypeScript)
 
 TypeScript support is **beta**. The complexity metrics use the same in-tree
-`tree-sitter` engine approach as Rust (and the shared `code-ranker-graph` metric
+`tree-sitter` engine approach as Rust (and the shared `archsage-graph` metric
 scaffolding) — here the in-tree `tree-sitter` engine
-(`ecmascript_ts`, in the `ecmascript` module of `code-ranker-plugins`, shared with JavaScript/TSX, a port of `rust-code-analysis`'s
+(`ecmascript_ts`, in the `ecmascript` module of `archsage-plugins`, shared with JavaScript/TSX, a port of `rust-code-analysis`'s
 rules), not `syn`, invoked by the TypeScript plugin's `metrics()` step; this file
 is the TypeScript-specific normative spec. For the shared conceptual definitions of
 each metric (what `cyclomatic` / `cognitive` / Halstead / `mi` mean) see
@@ -13,7 +13,7 @@ for TypeScript.
 ## What "correct" means (normative)
 
 This is the **source of truth** for *what each metric counts* in TypeScript — the
-definition the **Metric Accuracy** goal (`cpt-code-ranker-nfr-metric-accuracy`)
+definition the **Metric Accuracy** goal (`cpt-archsage-nfr-metric-accuracy`)
 and its tests assert against (see [`../../docs/metric-correctness.md`](../../docs/metric-correctness.md)).
 Three rules hold for **every** metric:
 

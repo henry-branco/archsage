@@ -2,7 +2,7 @@
 
 **TL;DR**: Cognitive complexity scores how hard code is to *read*, not how many
 paths it has. It penalises **nesting**: a branch three levels deep costs more than
-a branch at the top. Code Ranker reports it **per file, summed across functions**.
+a branch at the top. ArchSage reports it **per file, summed across functions**.
 A high number means deeply nested, hard-to-follow control flow — flatten it.
 
 ## What it measures
@@ -17,7 +17,7 @@ reading flow cost more the deeper they nest**.
   inside a loop inside another branch costs far more than three flat conditionals.
 - A flat sequence of branches barely accrues; a deeply pyramided one explodes.
 
-Code Ranker sums this over every function in the file. Where cyclomatic counts
+ArchSage sums this over every function in the file. Where cyclomatic counts
 *paths*, cognitive counts *reading effort* — the same branch count nested deeply
 scores much higher.
 
@@ -65,13 +65,13 @@ applies verbatim here.
 
 ```bash
 # Flag files over the cognitive budget, worst-first:
-code-ranker check <path/to/project> --threshold file.cognitive=110 --top 1
+archsage check <path/to/project> --threshold file.cognitive=110 --top 1
 
 # Triage worst-first by cognitive — ranked offenders, no snapshot to parse:
-code-ranker report <path/to/project> --output.scorecard --focus cognitive
+archsage report <path/to/project> --output.scorecard --focus cognitive
 
 # After flattening / splitting — confirm it dropped and no new cycle appeared:
-code-ranker check <path/to/project> --threshold file.cognitive=110
+archsage check <path/to/project> --threshold file.cognitive=110
 ```
 
 To find the deepest offender within a file, turn on the function level

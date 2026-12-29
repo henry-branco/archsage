@@ -8,9 +8,9 @@ the attribute key on a node and in the JSON — there is no prefix or namespace.
 
 | group | produced by | where |
 |---|---|---|
-| **Measured from the AST** | the shared generic engine counts it during the tree walk | `code-ranker-plugins/src/engine/` (per-language `Dialect`) → a `MetricInputs` |
-| **Measured from the graph** | a graph pass over the dependency edges | `code-ranker-graph` (`hk.rs`, `cycles.rs`) |
-| **Derived** | a CEL `formula_cel` over measured values | `code-ranker-graph/metrics/builtin.toml`, run by the registry engine (`registry.rs`) |
+| **Measured from the AST** | the shared generic engine counts it during the tree walk | `archsage-plugins/src/engine/` (per-language `Dialect`) → a `MetricInputs` |
+| **Measured from the graph** | a graph pass over the dependency edges | `archsage-graph` (`hk.rs`, `cycles.rs`) |
+| **Derived** | a CEL `formula_cel` over measured values | `archsage-graph/metrics/builtin.toml`, run by the registry engine (`registry.rs`) |
 | **Aggregated** | a mean / percentile / … over all nodes | `stats.rs` (built-in means) + registry graph-scope `agg()` |
 
 Only the **measured** values and the graph passes are Rust. Everything **derived**

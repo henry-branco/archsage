@@ -210,7 +210,7 @@ workspace/
 
 Each crate has one actor; cross-crate dependencies are explicit.
 
-<!-- doc:base "How code-ranker detects SRP violations" -->
+<!-- doc:base "How archsage detects SRP violations" -->
 
 <!-- doc:base "Suggested recommendation template" -->
 

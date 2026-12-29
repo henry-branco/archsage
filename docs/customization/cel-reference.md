@@ -1,6 +1,6 @@
-# CEL in code-ranker — a complete reference
+# CEL in archsage — a complete reference
 
-code-ranker evaluates [CEL](https://github.com/google/cel-spec) (Common
+archsage evaluates [CEL](https://github.com/google/cel-spec) (Common
 Expression Language, the cel-rust 0.13 implementation) in **two** config places.
 This page is the full, self-contained reference: the language, every built-in
 function, and exactly what is in scope in each place. It is written so an AI agent

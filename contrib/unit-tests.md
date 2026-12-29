@@ -1,6 +1,6 @@
 # Unit testing guide
 
-Philosophy, conventions, and patterns for unit tests in `code-ranker`.
+Philosophy, conventions, and patterns for unit tests in `archsage`.
 
 ## Philosophy
 
@@ -37,7 +37,7 @@ Every test must pass all three:
   `assert!(matches!(...))`, not `assert_matches!`; manual `vec![] + loop` for
   table-driven cases, not `rstest`. `tempfile` (already a workspace dependency) is
   the allowed external helper, for temp-dir isolation. The one internal helper is
-  **`code-ranker-test-support`** (a `publish = false`, path-only dev-dependency —
+  **`archsage-test-support`** (a `publish = false`, path-only dev-dependency —
   cargo strips it from published manifests — shared by the language-plugin tests
   for `write_file` and graph-assertion boilerplate): internal shared test code, not
   a third-party test framework.
@@ -46,12 +46,12 @@ Every test must pass all three:
 
 | Area | What to cover | Where |
 |---|---|---|
-| Config parsing | `--cycle-rule KIND=on\|off`, `--threshold SCOPE.METRIC=N`, defaults, rejection of bad input | `code-ranker-cli/src/config.rs` |
-| Rule evaluation | `check_violations_all(languages, rules)` (cycles + thresholds across every language); `apply_cycle_rules` strips disabled kinds | `code-ranker-cli/src/config.rs` |
-| Plugin resolution | `resolve_plugins` precedence; `detect_all` markers / multi-detect / none | `code-ranker-cli/src/main.rs` |
-| Name templating | `render_name` — `{project-dir}` slug, `{ts}` stamp, `{git-hash}` / `{git-hash-N}`; `[output]` name resolution | `code-ranker-cli/src/main.rs`, `config.rs` |
-| Snapshot & graph types | serde round-trip of the snapshot (the public artifact); builder / projection invariants; cycle and HK annotation | `code-ranker-core/src/*` |
-| Graph extraction | module / file graph shape on small in-source inputs | `code-ranker-syn/src/*` |
+| Config parsing | `--cycle-rule KIND=on\|off`, `--threshold SCOPE.METRIC=N`, defaults, rejection of bad input | `archsage-cli/src/config.rs` |
+| Rule evaluation | `check_violations_all(languages, rules)` (cycles + thresholds across every language); `apply_cycle_rules` strips disabled kinds | `archsage-cli/src/config.rs` |
+| Plugin resolution | `resolve_plugins` precedence; `detect_all` markers / multi-detect / none | `archsage-cli/src/main.rs` |
+| Name templating | `render_name` — `{project-dir}` slug, `{ts}` stamp, `{git-hash}` / `{git-hash-N}`; `[output]` name resolution | `archsage-cli/src/main.rs`, `config.rs` |
+| Snapshot & graph types | serde round-trip of the snapshot (the public artifact); builder / projection invariants; cycle and HK annotation | `archsage-core/src/*` |
+| Graph extraction | module / file graph shape on small in-source inputs | `archsage-syn/src/*` |
 
 ## What does NOT belong
 
@@ -142,17 +142,17 @@ resolve_plugins_precedence_explicit_then_config_then_auto
 Tests live in-source, next to the code they cover, in a `#[cfg(test)] mod tests` block:
 
 ```text
-crates/code-ranker-cli/src/config.rs             # parsing, rule evaluation
-crates/code-ranker-cli/src/main.rs               # plugin resolution, name templating
-crates/code-ranker-cli/src/plugin/python.rs      # Python extraction + import/call graph
-crates/code-ranker-cli/src/plugin/javascript.rs  # JS/TS extraction + import/call graph
-crates/code-ranker-core/src/builder.rs           # graph builder invariants
-crates/code-ranker-core/src/cycles.rs            # SCC detection / cycle classification
-crates/code-ranker-core/src/diff.rs              # snapshot comparison
-crates/code-ranker-core/src/graph.rs             # graph / projection / serde
-crates/code-ranker-core/src/snapshot.rs          # snapshot serde, path / id rewriting
-crates/code-ranker-core/src/stats.rs             # metric averaging
-crates/code-ranker-syn/src/module_graph.rs       # module / file extraction
+crates/archsage-cli/src/config.rs             # parsing, rule evaluation
+crates/archsage-cli/src/main.rs               # plugin resolution, name templating
+crates/archsage-cli/src/plugin/python.rs      # Python extraction + import/call graph
+crates/archsage-cli/src/plugin/javascript.rs  # JS/TS extraction + import/call graph
+crates/archsage-core/src/builder.rs           # graph builder invariants
+crates/archsage-core/src/cycles.rs            # SCC detection / cycle classification
+crates/archsage-core/src/diff.rs              # snapshot comparison
+crates/archsage-core/src/graph.rs             # graph / projection / serde
+crates/archsage-core/src/snapshot.rs          # snapshot serde, path / id rewriting
+crates/archsage-core/src/stats.rs             # metric averaging
+crates/archsage-syn/src/module_graph.rs       # module / file extraction
 ```
 
 ## Priority

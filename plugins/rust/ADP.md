@@ -46,11 +46,11 @@ use crate::a::A;
 pub struct B { pub a: Option<A> }
 ```
 
-This compiles. The compiler does not flag it. Code Ranker does.
+This compiles. The compiler does not flag it. ArchSage does.
 
 ### Visibility paths count as dependency edges
 
-Code Ranker builds the module graph from **both** `use`
+ArchSage builds the module graph from **both** `use`
 imports **and visibility paths**. A `pub(in crate::a::b)`
 item is reachable from anywhere under `crate::a::b`, so it
 records an edge from the item's module **up to** that
@@ -62,7 +62,7 @@ real `use`.
 ```rust
 // src/services/user_service/patch_user/status_handler.rs
 // the visibility path names the user_service module, so
-// code-ranker records an edge to user_service/mod.rs
+// archsage records an edge to user_service/mod.rs
 pub(in crate::services::user_service)
 fn update_user_status(/* … */) { /* … */ }
 ```
@@ -123,7 +123,7 @@ Bigger picture: a workspace passes ADP when:
   Workspaces" advocates flat layouts: one or two layers of crates,
   not a deep tower).
 
-<!-- doc:base "How code-ranker detects ADP violations" -->
+<!-- doc:base "How archsage detects ADP violations" -->
 <!-- doc:base "Suggested recommendation template" -->
 
 ## ADP and incremental compilation

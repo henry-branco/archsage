@@ -1,4 +1,4 @@
-# PRD — Code Ranker
+# PRD — ArchSage
 
 <!-- toc -->
 
@@ -22,7 +22,7 @@
   - [6.1 NFR Inclusions](#61-nfr-inclusions)
   - [6.2 NFR Exclusions](#62-nfr-exclusions)
 - [7. Public Interfaces](#7-public-interfaces)
-  - [7.1 Code Ranker Unified CLI](#71-code-ranker-unified-cli)
+  - [7.1 ArchSage Unified CLI](#71-archsage-unified-cli)
   - [7.2 Plugin Model](#72-plugin-model)
 - [8. Use Cases](#8-use-cases)
   - [UC-001 Analyze Rust Workspace Offline](#uc-001-analyze-rust-workspace-offline)
@@ -38,15 +38,15 @@
 > **Component PRDs.** This is the product PRD — overview, actors, the
 > plugin/extraction layer, the graph model and JSON schema, and the
 > cross-cutting requirements. The two consumer components have their own PRDs:
-> the command-line interface in [`code-ranker-cli/PRD.md`](code-ranker-cli/PRD.md)
+> the command-line interface in [`archsage-cli/PRD.md`](archsage-cli/PRD.md)
 > and the offline HTML viewer in
-> [`code-ranker-viewer/PRD.md`](code-ranker-viewer/PRD.md).
+> [`archsage-viewer/PRD.md`](archsage-viewer/PRD.md).
 
 ## 1. Overview
 
 ### 1.1 Purpose
 
-Code Ranker is a polyglot structural-analysis platform that (1) extracts
+ArchSage is a polyglot structural-analysis platform that (1) extracts
 a file-level dependency graph from local codebases — with third-party
 libraries recorded as depth-1 external nodes — via a pluggable analyzer
 system, (2) visualizes the resulting graph as an interactive offline
@@ -99,7 +99,7 @@ language-specific, non-exportable, or single-level.
 
 | Term | Definition |
 |------|------------|
-| Plugin | A built-in language analyzer (`rust`, `python`, `javascript`, `typescript`, `go`, `c`, `cpp`, `csharp`, `markdown`) compiled into the `code-ranker` binary that analyzes a workspace and produces a single file graph in-process |
+| Plugin | A built-in language analyzer (`rust`, `python`, `javascript`, `typescript`, `go`, `c`, `cpp`, `csharp`, `markdown`) compiled into the `archsage` binary that analyzes a workspace and produces a single file graph in-process |
 | Snapshot | A single self-contained JSON file combining metadata and the per-language `files` graphs (under `languages.<lang>.graphs`) produced by a single analysis run |
 | Graph | A directed graph whose nodes are source files (`file`) and third-party libraries (`external`), and whose edges are file dependencies (`uses`, `reexports`) |
 | External node | A third-party library recorded at depth 1 — one node per library (`ext:<name>`), never expanded into its internals |
@@ -114,7 +114,7 @@ language-specific, non-exportable, or single-level.
 
 #### Developer
 
-**ID**: `cpt-code-ranker-actor-developer`
+**ID**: `cpt-archsage-actor-developer`
 
 **Role**: Runs the plugin on a local workspace, views the HTML report,
 modifies the codebase, then compares before/after snapshots.
@@ -124,7 +124,7 @@ dependency; single-command invocation per step.
 
 #### Tech Lead
 
-**ID**: `cpt-code-ranker-actor-tech-lead`
+**ID**: `cpt-archsage-actor-tech-lead`
 
 **Role**: Reviews HTML reports to evaluate module boundaries and
 coupling hotspots; reviews diff reports to validate that refactors
@@ -137,7 +137,7 @@ magnitude; self-contained HTML that can be shared without tooling.
 
 #### CI Pipeline
 
-**ID**: `cpt-code-ranker-actor-ci`
+**ID**: `cpt-archsage-actor-ci`
 
 **Role**: Runs the plugin at pull-request time, stores snapshot
 artifacts, gates the branch against the base-branch snapshot with
@@ -149,7 +149,7 @@ structured exit codes.
 
 #### PR Reviewer
 
-**ID**: `cpt-code-ranker-actor-pr-reviewer`
+**ID**: `cpt-archsage-actor-pr-reviewer`
 
 **Role**: Views the diff HTML report attached to a pull request to
 evaluate architectural impact without a local toolchain.
@@ -160,24 +160,24 @@ summary verdict readable in under one minute.
 ## 3. Operational Concept & Workflow
 
 The platform is organized as four sequential steps. Steps 1, 2, and 4
-are implemented by Code Ranker; Step 3 is the user's own modification
-activity and is deliberately outside Code Ranker's scope.
+are implemented by ArchSage; Step 3 is the user's own modification
+activity and is deliberately outside ArchSage's scope.
 
 ```
 Step 1 ─ Extract   →   Step 2 ─ Visualize   →   Step 3 ─ Modify   →   Step 4 ─ Compare
-(code-ranker report)       (code-ranker report)          (User / AI)        (report --baseline)
+(archsage report)       (archsage report)          (User / AI)        (report --baseline)
 outputs JSON            outputs HTML              (we wait)             outputs HTML
 ```
 
 **Step 1 — Graph Extraction (Plugin)**: A language-specific built-in
-plugin analyzes the workspace in-process when `code-ranker report` runs,
+plugin analyzes the workspace in-process when `archsage report` runs,
 which writes a single JSON snapshot containing the file dependency graph
 (with third-party libraries as depth-1 external nodes). No network access
 or LLM is required. The snapshot may be stored as a CI artifact for Step
 4. (For a pure CI gate that only lints and writes no files,
-`code-ranker check` runs the same analysis without producing a snapshot.)
+`archsage check` runs the same analysis without producing a snapshot.)
 
-**Step 2 — Visualization (Report Generator)**: The same `code-ranker report`
+**Step 2 — Visualization (Report Generator)**: The same `archsage report`
 run that analyzes the workspace also produces a self-contained offline
 HTML viewer with interactive graph visualization and sorting by node
 weight — snapshot and HTML are emitted together. No network access or
@@ -185,13 +185,13 @@ LLM is required.
 
 **Step 3 — Modification (User Activity)**: The user reads the report,
 decides what to refactor (manually or with AI assistance), and modifies
-the codebase. Code Ranker does not participate in this step.
+the codebase. ArchSage does not participate in this step.
 
 **Step 4 — Baseline Comparison**: After modification, the user re-runs
 Step 1 to capture the current state (or analyzes it live). Passing the
-earlier snapshot as `--baseline` compares the two: `code-ranker report
+earlier snapshot as `--baseline` compares the two: `archsage report
 . --baseline <snapshot>` produces a baseline↔current diff HTML report
-with a verdict, and `code-ranker check . --baseline <snapshot>` produces a
+with a verdict, and `archsage check . --baseline <snapshot>` produces a
 machine-readable verdict and gates only on *new* violations. Because the
 positional input is polymorphic, `--baseline` can also compare two
 existing snapshots without re-analyzing. No network access or LLM is
@@ -216,7 +216,7 @@ required.
 | Step 1 | AI prompt generator (heaviest nodes → LLM prompt); CI artifact integration |
 | Step 2 | CI artifact hosting |
 | Step 4 | CI integration; baseline-comparison artifacts for PR review automation |
-| Distribution | Multi-ecosystem binary distribution: single pre-compiled `code-ranker` binary per platform published via thin wrappers to PyPI (`pip install code-ranker`), npm (`npm install -g @code-ranker/cli`), and GitHub Releases |
+| Distribution | Multi-ecosystem binary distribution: single pre-compiled `archsage` binary per platform published via thin wrappers to PyPI (`pip install archsage`), npm (`npm install -g @archsage/cli`), and GitHub Releases |
 
 #### P3 — Future
 
@@ -242,20 +242,20 @@ required.
 
 ### 5.1 Plugin System — Step 1
 
-> **Moved.** The unified entry-point command (`cpt-code-ranker-fr-unified-cli`)
+> **Moved.** The unified entry-point command (`cpt-archsage-fr-unified-cli`)
 > — the `check` / `report` subcommands, the polymorphic `[input]`, and the
 > `--output.<fmt>.path` artifact selection — is specified in
-> [`code-ranker-cli/PRD.md`](code-ranker-cli/PRD.md). The snapshot it writes is a
-> single self-contained `.json` file; its schema is `cpt-code-ranker-fr-snapshot-meta`
+> [`archsage-cli/PRD.md`](archsage-cli/PRD.md). The snapshot it writes is a
+> single self-contained `.json` file; its schema is `cpt-archsage-fr-snapshot-meta`
 > below.
 
 #### Snapshot File Format
 
-- [x] `p1` - **ID**: `cpt-code-ranker-fr-snapshot-meta`
+- [x] `p1` - **ID**: `cpt-archsage-fr-snapshot-meta`
 
-Each `code-ranker report` run produces a single self-contained `.json` snapshot — run metadata (when, how, tool/plugin versions, git state) combined with the analyzed graph and its computed metrics, one file per run. One file is easy to copy, archive, and diff. Its exact field-level shape is a technical contract documented in [`node_schema.md`](node_schema.md) and [`DESIGN.md`](DESIGN.md), not duplicated in this product document.
+Each `archsage report` run produces a single self-contained `.json` snapshot — run metadata (when, how, tool/plugin versions, git state) combined with the analyzed graph and its computed metrics, one file per run. One file is easy to copy, archive, and diff. Its exact field-level shape is a technical contract documented in [`node_schema.md`](node_schema.md) and [`DESIGN.md`](DESIGN.md), not duplicated in this product document.
 
-`code-ranker report` and `code-ranker check` (with `--baseline`) read
+`archsage report` and `archsage check` (with `--baseline`) read
 snapshot files and embed the top-level metadata in the generated HTML as a
 "Snapshot info" panel.
 
@@ -263,14 +263,14 @@ snapshot files and embed the top-level metadata in the generated HTML as a
 pass between tools than a directory of four files. The timestamp in the
 filename makes snapshots self-organizing without a registry.
 
-**Actors**: `cpt-code-ranker-actor-developer`, `cpt-code-ranker-actor-tech-lead`,
-`cpt-code-ranker-actor-ci`
+**Actors**: `cpt-archsage-actor-developer`, `cpt-archsage-actor-tech-lead`,
+`cpt-archsage-actor-ci`
 
 #### Plugin Selection
 
-- [x] `p1` - **ID**: `cpt-code-ranker-fr-plugin-discovery`
+- [x] `p1` - **ID**: `cpt-archsage-fr-plugin-discovery`
 
-The plugins are built into the `code-ranker` binary; the valid plugin names are
+The plugins are built into the `archsage` binary; the valid plugin names are
 `rust`, `python`, `javascript`, `typescript`, `go`, `c`, `cpp`, `csharp`, and
 `markdown` (C and C++ share the `cfamily` `#include`-graph module as peers). A run
 analyzes **all** active languages and produces one report covering every language.
@@ -284,8 +284,8 @@ the lower (no merge), highest wins:
    `pyproject.toml` / `setup.py` / `setup.cfg` → `python`; `package.json` →
    `javascript`; `tsconfig.json` → `typescript`; …). Multiple matches is the
    normal multi-language case — there is no "ambiguous project" error.
-2. **`[plugins] enabled = [...]` in the config file** (`code-ranker.toml` /
-   `Cargo.toml#metadata.code-ranker`), if set → that list verbatim.
+2. **`[plugins] enabled = [...]` in the config file** (`archsage.toml` /
+   `Cargo.toml#metadata.archsage`), if set → that list verbatim.
 3. **`--plugins <a,b,...>`** on the command line (highest) → that list verbatim.
 
 A language whose graph comes out empty is dropped. If **zero** languages are
@@ -303,11 +303,11 @@ nothing to install: every supported language ships compiled in, and adding
 a language means adding a built-in plugin rather than wiring up an external
 process.
 
-**Actors**: `cpt-code-ranker-actor-developer`, `cpt-code-ranker-actor-ci`
+**Actors**: `cpt-archsage-actor-developer`, `cpt-archsage-actor-ci`
 
 #### Rust Plugin
 
-- [x] `p1` - **ID**: `cpt-code-ranker-fr-rust-plugin`
+- [x] `p1` - **ID**: `cpt-archsage-fr-rust-plugin`
 
 The platform MUST ship a built-in Rust plugin (`--plugins rust`) for Cargo
 workspaces. The plugin MUST:
@@ -360,7 +360,7 @@ workspaces. The plugin MUST:
   complexity metrics (cyclomatic, cognitive, Halstead, maintainability index, LOC
   variants) are measured by each plugin's `metrics()` step — its in-tree engine
   measures tier-1 counts (`MetricInputs`) and hands them back; the orchestrator
-  then writes them and the `code-ranker-graph` registry's declarative tier-2
+  then writes them and the `archsage-graph` registry's declarative tier-2
   formulas (`metrics/builtin.toml`) via `write_metrics`;
   dependency cycles (Kosaraju SCC over flow edges) annotated as a `cycle` node
   attribute (`mutual` | `chain`) with `CycleGroup` entries, with
@@ -388,15 +388,15 @@ workspaces. The plugin MUST:
   (`hk`→`HK`, `fan_in`→`Fan-in`) — separator/case-insensitive
 
 **Rationale**: Rust is the primary use-case for the initial release.
-The `rust` module of the `code-ranker-plugins` crate (cargo metadata + `syn`,
+The `rust` module of the `archsage-plugins` crate (cargo metadata + `syn`,
 including the module→file collapse pass) implements this plugin. Removing
 rust-analyzer makes the Rust path fast and the binary light.
 
-**Actors**: `cpt-code-ranker-actor-developer`
+**Actors**: `cpt-archsage-actor-developer`
 
 #### File-Level Graph
 
-- [x] `p1` - **ID**: `cpt-code-ranker-fr-file-graph`
+- [x] `p1` - **ID**: `cpt-archsage-fr-file-graph`
 
 Every plugin MUST emit a single directed **file graph**. Nodes are
 `File` (project source files, carrying all per-file metrics) and
@@ -406,7 +406,7 @@ never expanded). Edges are `uses` and `reexports` between files, plus
 There is no module or function graph in the snapshot.
 
 For Rust, the file graph is derived by collapsing the module graph (see
-`cpt-code-ranker-fr-rust-plugin`); for Python/JS/TS it is built directly
+`cpt-archsage-fr-rust-plugin`); for Python/JS/TS it is built directly
 from import resolution.
 
 **Rationale**: The file is the universal unit across languages and the
@@ -414,11 +414,11 @@ level at which most refactoring and ownership decisions are made. A
 single graph keeps the artifact small and the model consistent across
 plugins.
 
-**Actors**: `cpt-code-ranker-actor-developer`, `cpt-code-ranker-actor-tech-lead`
+**Actors**: `cpt-archsage-actor-developer`, `cpt-archsage-actor-tech-lead`
 
 #### Embedded Static Asset Tracking (P2)
 
-- [ ] `p2` - **ID**: `cpt-code-ranker-fr-rust-embedded-assets`
+- [ ] `p2` - **ID**: `cpt-archsage-fr-rust-embedded-assets`
 
 The Rust plugin SHOULD track files embedded into the binary via macros
 (`include_bytes!`, `include_str!`, `include!`, `sqlx::query_file!`, etc.)
@@ -439,11 +439,11 @@ files, certificates, HTML templates, and proto-generated sources that
 are `include!`-ed affect correctness and security but are invisible to
 structural analysis today.
 
-**Actors**: `cpt-code-ranker-actor-developer`, `cpt-code-ranker-actor-tech-lead`
+**Actors**: `cpt-archsage-actor-developer`, `cpt-archsage-actor-tech-lead`
 
 #### Language Plugins (P3)
 
-- [x] `p3` (Python shipped) - **ID**: `cpt-code-ranker-fr-lang-plugins`
+- [x] `p3` (Python shipped) - **ID**: `cpt-archsage-fr-lang-plugins`
 
 The platform SHOULD support additional built-in language plugins for
 Python, Go, JavaScript, C#, and PHP, each emitting a conformant file
@@ -453,7 +453,7 @@ such extensions MUST be backward-compatible with the base schema and keep
 `kind` as `file` / `external`.
 
 **Python plugin** (`--plugins python`) is shipped as a built-in in
-`code-ranker-cli`. It uses `tree-sitter-python` to emit one `File` node
+`archsage-cli`. It uses `tree-sitter-python` to emit one `File` node
 per `.py` file and resolve imports: imports of project files become
 file→file `uses` edges (including `__init__.py` package imports pointing
 at the package file), and imports that do not resolve to a project file
@@ -463,10 +463,10 @@ complexity metrics (cyclomatic, cognitive, Halstead, MI, LOC, functions,
 nexits, nargs) are measured by the plugin's `metrics()` step, which runs the
 shared generic engine via the Python `Dialect` (`engine::compute` → a
 `MetricInputs`); the orchestrator writes the derived metrics onto each `File`
-node via `code_ranker_graph::write_metrics`.
+node via `archsage_graph::write_metrics`.
 
 **JavaScript / TypeScript plugin** (`--plugins js`) is shipped as a
-built-in in `code-ranker-cli`; one plugin handles `.js`, `.jsx`, `.ts`, and
+built-in in `archsage-cli`; one plugin handles `.js`, `.jsx`, `.ts`, and
 `.tsx`. It uses `tree-sitter-javascript` and `tree-sitter-typescript` to
 emit one `File` node per source file and resolve ES `import` statements
 and CommonJS `require()` calls: imports of project files become file→file
@@ -482,33 +482,33 @@ Go, C#, PHP plugins remain future work (P3 deferred).
 adding a new language plugin does not require changes to the report or
 diff layer.
 
-**Actors**: `cpt-code-ranker-actor-developer`
+**Actors**: `cpt-archsage-actor-developer`
 
-> **Moved.** The layered configuration system (`cpt-code-ranker-fr-config`) —
-> source priority, `code-ranker.toml` keys, the CLI flags, rule ids and
+> **Moved.** The layered configuration system (`cpt-archsage-fr-config`) —
+> source priority, `archsage.toml` keys, the CLI flags, rule ids and
 > self-contained diagnostics — is specified in
-> [`code-ranker-cli/PRD.md`](code-ranker-cli/PRD.md). See also
-> [`code-ranker-cli/config.md`](code-ranker-cli/config.md) for the full schema and
-> [`code-ranker-cli/ERRORS.md`](code-ranker-cli/ERRORS.md) for the rule reference.
+> [`archsage-cli/PRD.md`](archsage-cli/PRD.md). See also
+> [`archsage-cli/config.md`](archsage-cli/config.md) for the full schema and
+> [`archsage-cli/ERRORS.md`](archsage-cli/ERRORS.md) for the rule reference.
 
 ### 5.2 Visualization Reports — Step 2
 
 > **Moved.** The visualization / HTML report requirements are specified in
-> [`code-ranker-viewer/PRD.md`](code-ranker-viewer/PRD.md): HTML report generation
-> (`cpt-code-ranker-fr-html-report`), node sorting by weight
-> (`cpt-code-ranker-fr-node-sorting`), the AI Prompt Generator
-> (`cpt-code-ranker-fr-ai-prompts`, whose CLI counterpart is the `recommend`
+> [`archsage-viewer/PRD.md`](archsage-viewer/PRD.md): HTML report generation
+> (`cpt-archsage-fr-html-report`), node sorting by weight
+> (`cpt-archsage-fr-node-sorting`), the AI Prompt Generator
+> (`cpt-archsage-fr-ai-prompts`, whose CLI counterpart is the `recommend`
 > module), and principles-based prompt generation
-> (`cpt-code-ranker-fr-principles-prompts`).
+> (`cpt-archsage-fr-principles-prompts`).
 
 ### 5.3 Baseline Comparison — Step 4
 
 > **Moved — split across the two component PRDs.** The interactive HTML diff
-> viewer (`cpt-code-ranker-fr-graph-diff`, `cpt-code-ranker-fr-diff-html-report`)
-> is specified in [`code-ranker-viewer/PRD.md`](code-ranker-viewer/PRD.md). The
-> machine gate and structured verdict (`cpt-code-ranker-fr-compare`,
-> `cpt-code-ranker-fr-diff-text-report`, `cpt-code-ranker-fr-ci-diff`) are
-> specified in [`code-ranker-cli/PRD.md`](code-ranker-cli/PRD.md). The diff itself
+> viewer (`cpt-archsage-fr-graph-diff`, `cpt-archsage-fr-diff-html-report`)
+> is specified in [`archsage-viewer/PRD.md`](archsage-viewer/PRD.md). The
+> machine gate and structured verdict (`cpt-archsage-fr-compare`,
+> `cpt-archsage-fr-diff-text-report`, `cpt-archsage-fr-ci-diff`) are
+> specified in [`archsage-cli/PRD.md`](archsage-cli/PRD.md). The diff itself
 > is computed browser-side from the two embedded snapshots; the relative gate
 > (`check --baseline`) is rule-based, not count-based.
 
@@ -518,12 +518,12 @@ diff layer.
 
 #### Offline Operation
 
-- [x] `p1` - **ID**: `cpt-code-ranker-nfr-offline`
+- [x] `p1` - **ID**: `cpt-archsage-nfr-offline`
 
-All P1 components (Rust plugin, `code-ranker check`, `code-ranker report`,
+All P1 components (Rust plugin, `archsage check`, `archsage report`,
 and `--baseline` comparisons) MUST operate without network access. External resources (CDNs, APIs, LLM
 endpoints) are forbidden at P1. All JavaScript and CSS dependencies in
-generated HTML MUST be bundled into the `code-ranker` binary as embedded
+generated HTML MUST be bundled into the `archsage` binary as embedded
 assets; no CDN or external resource references in generated HTML.
 
 **Threshold**: Zero outbound network calls during any P1 operation.
@@ -534,11 +534,11 @@ requirement shared by all three steps.
 
 #### Performance
 
-- [x] `p1` - **ID**: `cpt-code-ranker-nfr-performance`
+- [x] `p1` - **ID**: `cpt-archsage-nfr-performance`
 
 The Rust plugin MUST complete graph extraction for a 50k-LOC workspace
 in ≤ 30 seconds wall-clock on a modern developer laptop (8-core, 16 GB
-RAM, SSD), measured cold-cache. The `code-ranker report` and `code-ranker check`
+RAM, SSD), measured cold-cache. The `archsage report` and `archsage check`
 subcommands MUST each complete in ≤ 5 seconds for graphs with up to
 10,000 nodes (including a `--baseline` comparison).
 
@@ -549,7 +549,7 @@ subcommand at 10k nodes.
 
 #### Artifact Portability
 
-- [x] `p1` - **ID**: `cpt-code-ranker-nfr-portability`
+- [x] `p1` - **ID**: `cpt-archsage-nfr-portability`
 
 JSON snapshot artifacts MUST conform to the Graph JSON Schema
 (`schema_version: "5.0"`) and MUST be readable by the report generator and
@@ -564,7 +564,7 @@ across plugin and tool version bumps within a major version.
 
 #### Metric Accuracy
 
-- [ ] `p1` - **ID**: `cpt-code-ranker-nfr-metric-accuracy`
+- [ ] `p1` - **ID**: `cpt-archsage-nfr-metric-accuracy`
 
 Every metric value MUST equal the true count of what it measures — no false
 positives and no false negatives — for every metric the tool reports. The number
@@ -587,52 +587,52 @@ requires every count to mean exactly what it claims.
 
 ## 7. Public Interfaces
 
-### 7.1 Code Ranker Unified CLI
+### 7.1 ArchSage Unified CLI
 
-- [x] `p1` - **ID**: `cpt-code-ranker-interface-cli`
+- [x] `p1` - **ID**: `cpt-archsage-interface-cli`
 
-> **Moved.** The unified CLI interface (`cpt-code-ranker-interface-cli`) — the
+> **Moved.** The unified CLI interface (`cpt-archsage-interface-cli`) — the
 > `check` / `report` subcommands, the polymorphic `[input]`, global options,
 > exit codes, and the breaking-change policy — is specified in
-> [`code-ranker-cli/PRD.md`](code-ranker-cli/PRD.md). The full flag reference is
-> in [`code-ranker-cli/CLI.md`](code-ranker-cli/CLI.md).
+> [`archsage-cli/PRD.md`](archsage-cli/PRD.md). The full flag reference is
+> in [`archsage-cli/CLI.md`](archsage-cli/CLI.md).
 
 ### 7.2 Plugin Model
 
-- [x] `p1` - **ID**: `cpt-code-ranker-interface-plugin-binary`
+- [x] `p1` - **ID**: `cpt-archsage-interface-plugin-binary`
 
 **Type**: Built-in, in-process analyzer
 
 **Stability**: unstable (pre-1.0)
 
-Each supported language — `rust`, `python`, `javascript`, `typescript`, `go`, `c`, `cpp`, `csharp`, `markdown` — has a built-in analyzer; the active set is selected with `--plugins <a,b,...>` (see `cpt-code-ranker-fr-plugin-discovery`), and `--language <name>` focuses a single language for `report` / `recommend` scorecards and prompts. Analyzers run **in-process and offline**: no subprocess, no external plugin binary, and no external/dynamic plugin loading, so a run needs nothing beyond the `code-ranker` binary. Test files are skipped by default (language-specific detection) and `.gitignore`/hidden files are honoured. Adding a language is an internal change to the binary; the analyzer contract, metric pipeline and registration mechanism are documented in [`DESIGN.md`](DESIGN.md), not in this product document.
+Each supported language — `rust`, `python`, `javascript`, `typescript`, `go`, `c`, `cpp`, `csharp`, `markdown` — has a built-in analyzer; the active set is selected with `--plugins <a,b,...>` (see `cpt-archsage-fr-plugin-discovery`), and `--language <name>` focuses a single language for `report` / `recommend` scorecards and prompts. Analyzers run **in-process and offline**: no subprocess, no external plugin binary, and no external/dynamic plugin loading, so a run needs nothing beyond the `archsage` binary. Test files are skipped by default (language-specific detection) and `.gitignore`/hidden files are honoured. Adding a language is an internal change to the binary; the analyzer contract, metric pipeline and registration mechanism are documented in [`DESIGN.md`](DESIGN.md), not in this product document.
 
 ## 8. Use Cases
 
 ### UC-001 Analyze Rust Workspace Offline
 
-**ID**: `cpt-code-ranker-usecase-analyze-offline`
+**ID**: `cpt-archsage-usecase-analyze-offline`
 
-**Actors**: `cpt-code-ranker-actor-developer`
+**Actors**: `cpt-archsage-actor-developer`
 
 **Preconditions**: The target directory is a valid Cargo workspace;
-the `code-ranker` binary is installed.
+the `archsage` binary is installed.
 
 **Main Flow**:
 
-1. Developer runs `code-ranker report . --plugins rust` (analyzes the
+1. Developer runs `archsage report . --plugins rust` (analyzes the
    workspace and writes both a snapshot and an HTML viewer in one step)
-2. `code-ranker` writes `.code-ranker/axum-api-20260522-112233.json` (the
-   snapshot) and `.code-ranker/axum-api-20260522-112233.html` (the viewer)
-3. Developer opens `.code-ranker/axum-api-20260522-112233.html` in a browser,
+2. `archsage` writes `.archsage/axum-api-20260522-112233.json` (the
+   snapshot) and `.archsage/axum-api-20260522-112233.html` (the viewer)
+3. Developer opens `.archsage/axum-api-20260522-112233.html` in a browser,
    sorts files by coupling weight
 4. Developer identifies the heaviest files and decides what to refactor
 
 (For a non-blocking lint that gates on cycles/thresholds and writes no
-files, the developer can instead run `code-ranker check . --plugins rust`.)
+files, the developer can instead run `archsage check . --plugins rust`.)
 
 **Postconditions**: A self-contained HTML viewer exists at
-`.code-ranker/axum-api-20260522-112233.html`; no network access was required
+`.archsage/axum-api-20260522-112233.html`; no network access was required
 at any step.
 
 **Alternative Flows**:
@@ -642,9 +642,9 @@ at any step.
 
 ### UC-002 Before/After Refactoring Comparison
 
-**ID**: `cpt-code-ranker-usecase-diff-refactor`
+**ID**: `cpt-archsage-usecase-diff-refactor`
 
-**Actors**: `cpt-code-ranker-actor-developer`, `cpt-code-ranker-actor-tech-lead`
+**Actors**: `cpt-archsage-actor-developer`, `cpt-archsage-actor-tech-lead`
 
 **Preconditions**: A baseline snapshot exists from a prior run; the
 developer has made structural changes to the codebase.
@@ -652,17 +652,17 @@ developer has made structural changes to the codebase.
 **Main Flow**:
 
 1. Developer runs
-   `code-ranker report . --baseline .code-ranker/snap-before.json --output.html.path=diff.html`
+   `archsage report . --baseline .archsage/snap-before.json --output.html.path=diff.html`
    (analyzes the current tree and compares it against the baseline in one run)
-2. Developer opens `.code-ranker/diff.html` to see coupling changes
+2. Developer opens `.archsage/diff.html` to see coupling changes
    color-coded by per-node diff state, with the baseline↔current verdict
 3. Developer reads the machine-readable verdict with
-   `code-ranker check . --baseline .code-ranker/snap-before.json --output-format json`
+   `archsage check . --baseline .archsage/snap-before.json --output-format json`
 
 (Because `[input]` is polymorphic, the developer can instead capture the
-current state first — `code-ranker report . --output.json.path=snap-after.json`
+current state first — `archsage report . --output.json.path=snap-after.json`
 — then compare two existing snapshots without re-analyzing:
-`code-ranker report snap-after.json --baseline .code-ranker/snap-before.json
+`archsage report snap-after.json --baseline .archsage/snap-before.json
 --output.html.path=diff.html`.)
 
 **Postconditions**: A diff HTML report exists and a machine-readable
@@ -676,9 +676,9 @@ improved the architecture.
 
 ### UC-003 CI Structural Gate on Pull Request
 
-**ID**: `cpt-code-ranker-usecase-ci-diff`
+**ID**: `cpt-archsage-usecase-ci-diff`
 
-**Actors**: `cpt-code-ranker-actor-ci`, `cpt-code-ranker-actor-pr-reviewer`
+**Actors**: `cpt-archsage-actor-ci`, `cpt-archsage-actor-pr-reviewer`
 
 **Note**: This use case is targeted at P2.
 
@@ -687,13 +687,13 @@ the PR branch has been pushed.
 
 **Main Flow**:
 
-1. CI downloads the base-branch snapshot to `.code-ranker/snap-base.json`
-2. CI runs `code-ranker check . --baseline .code-ranker/snap-base.json --output-format json`
+1. CI downloads the base-branch snapshot to `.archsage/snap-base.json`
+2. CI runs `archsage check . --baseline .archsage/snap-base.json --output-format json`
    to gate the PR — it fails only on *new* violations versus the base
 3. CI runs
-   `code-ranker report . --baseline .code-ranker/snap-base.json --output.html.path=diff.html`
+   `archsage report . --baseline .archsage/snap-base.json --output.html.path=diff.html`
    to render the shareable diff viewer
-4. CI attaches `.code-ranker/diff.html` to the PR and posts the verdict from
+4. CI attaches `.archsage/diff.html` to the PR and posts the verdict from
    the `check --baseline` JSON as a PR comment
 5. PR Reviewer reads the coupling-change summary and diff report without
    local setup
@@ -715,7 +715,7 @@ as a self-contained HTML report.
 - [x] A `--baseline` comparison exits non-zero with a structured error on
   schema version mismatch
 - [ ] Every metric value equals the true count of what it measures — no false
-  positives and no false negatives (`cpt-code-ranker-nfr-metric-accuracy`)
+  positives and no false negatives (`cpt-archsage-nfr-metric-accuracy`)
 
 ## 10. Dependencies
 
@@ -723,7 +723,7 @@ as a self-contained HTML report.
 |------------|-------------|----------|
 | `cargo_metadata` crate | Cargo workspace enumeration (local vs. external crates) | p1 |
 | `syn` crate | Rust source parsing for the module tree and `use` statements | p1 |
-| `tree-sitter` (+ `-rust` / `-python` / `-javascript` / `-typescript` / `-go` / `-c` / `-cpp` / `-c-sharp`) | Source parsing for the shared generic tier-1 metric engine (`code-ranker-plugins/src/engine/`, parameterized per language by a `Dialect` — a single faithful port of `rust-code-analysis`'s node-kind rules) and for the Python / JS / TS / Go / C# plugins' graph extraction (C/C++ recover the `#include` graph by text scan, so they use their grammar only for metrics; Markdown is grammar-free) | p1 |
+| `tree-sitter` (+ `-rust` / `-python` / `-javascript` / `-typescript` / `-go` / `-c` / `-cpp` / `-c-sharp`) | Source parsing for the shared generic tier-1 metric engine (`archsage-plugins/src/engine/`, parameterized per language by a `Dialect` — a single faithful port of `rust-code-analysis`'s node-kind rules) and for the Python / JS / TS / Go / C# plugins' graph extraction (C/C++ recover the `#include` graph by text scan, so they use their grammar only for metrics; Markdown is grammar-free) | p1 |
 | `cel` crate | Evaluates the declarative tier-2 metric formulas (`metrics/builtin.toml`) and user `[plugins.base.metrics.<key>]` formulas; the metric registry engine | p1 |
 | Python 3.9+ | Runtime for the built-in Python language plugin | p3 |
 

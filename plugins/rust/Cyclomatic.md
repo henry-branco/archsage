@@ -2,7 +2,7 @@
 
 **TL;DR**: Cyclomatic complexity counts the independent paths through code —
 `1 + one per decision point` (`if`, `else if`, each `match`/`if let` arm, every
-loop, every `&&`/`||`). Code Ranker reports it **per file, summed across every
+loop, every `&&`/`||`). ArchSage reports it **per file, summed across every
 function**, so a file's `cyclomatic` is its total branching burden. A high number
 means the file is doing a lot of deciding — split the branching out or simplify it.
 
@@ -16,7 +16,7 @@ of code. Operationally, for one function:
   each `while` / `for` / `loop`, and each `&&` / `||` in a condition (each is a
   new way for control flow to fork).
 
-Code Ranker sums this over **every function, closure, and method in the file**
+ArchSage sums this over **every function, closure, and method in the file**
 (`cyclomatic = spaces + branches`). So the file-level number grows two ways: more
 functions, and more branching per function. It is an **additive size-like metric**
 — unlike `hk`, there is no squared coupling term. That distinction matters for how

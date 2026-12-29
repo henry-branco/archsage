@@ -1,18 +1,18 @@
 # Config resolution & overrides — the full precedence ladder
 
 Where does a setting come from, and who wins when two layers disagree? This page
-documents the **complete inheritance order** of every config layer code-ranker
+documents the **complete inheritance order** of every config layer archsage
 reads, plus the **console (CLI flag) overrides** that ride on top of them.
 
 There are two independent resolution chains:
 
-- **Project config** — the `code-ranker.toml` that tunes *your* run (thresholds,
+- **Project config** — the `archsage.toml` that tunes *your* run (thresholds,
   cycles, custom metrics, checks, report views, output paths). Resolved at runtime.
 - **Language config** — the `<lang>.toml` that defines a *plugin's* vocabulary and
   principles. Resolved at compile time, inside the binary.
 
 Both layer with the **same deep-merge primitive**
-([`code_ranker_plugin_api::toml_merge::deep_merge`](../../crates/code-ranker-plugin-api/src/toml_merge.rs)),
+([`archsage_plugin_api::toml_merge::deep_merge`](../../crates/archsage-plugin-api/src/toml_merge.rs)),
 so the per-key rules below are identical for both. For the merge mechanics
 (table-vs-table recursion, `[[principles]]`-by-`id`, the list-op DSL) see
 [the merge semantics](#merge-semantics) section. For *what each key means*, see
@@ -42,11 +42,11 @@ needs to spell out what it changes; everything else is inherited.
 ```
 
 Implemented in
-[`config/load.rs::load`](../../crates/code-ranker-cli/src/config/load.rs).
+[`config/load.rs::load`](../../crates/archsage-cli/src/config/load.rs).
 
 ### Layer 1 — built-in defaults (the merge base)
 
-[`crates/code-ranker-cli/src/config/defaults.toml`](../../crates/code-ranker-cli/src/config/defaults.toml)
+[`crates/archsage-cli/src/config/defaults.toml`](../../crates/archsage-cli/src/config/defaults.toml)
 is **embedded into the binary** (`include_str!`) and is the **single source of
 every default value** — no default is hardcoded in Rust. It is always complete,
 so even with no config file at all the run has a full config.
@@ -59,14 +59,14 @@ What it carries today:
 | `[plugins.base.ignore]` | `paths = []`, `tests = true`, `dev_only_crates = false`, `gitignore/ignore_files/hidden = true` |
 | `[plugins.base.rules.cycles]` | `mutual = true`, `chain = true` (strict) |
 | `[plugins.base.rules.thresholds.file]` | empty — **no per-file limits by default** |
-| `[output.json]` / `[output.html]` | on, path `.code-ranker/{ts}-{git-hash-3}.{ext}` |
+| `[output.json]` / `[output.html]` | on, path `.archsage/{ts}-{git-hash-3}.{ext}` |
 | `[output.sarif]` / `[output.codequality]` | off (written only on demand) |
 | `[output.scorecard]` | path default `stdout`; off unless requested |
 | `[plugins.base.levels]` | `functions = false` (only the `files` level is emitted) |
 
 ### Layer 3 — the discovered or explicit config file(s)
 
-The user's `code-ranker.toml` is read as a raw table and **deep-merged over the
+The user's `archsage.toml` is read as a raw table and **deep-merged over the
 built-in defaults**. How the file(s) are located:
 
 **A. Explicit `--config FILE` (one or more).** Every file is read and merged
@@ -74,15 +74,15 @@ built-in defaults**. How the file(s) are located:
 
 ```bash
 # base.toml first, then strict.toml overrides only the keys it names
-code-ranker check --config base.toml --config strict.toml
+archsage check --config base.toml --config strict.toml
 ```
 
 **B. Auto-discovery (no `--config FILE`).** The **first** of these that exists
 becomes the single file layer (it stops at the first hit):
 
-1. `./code-ranker.toml` (current working directory)
-2. `<workspace>/code-ranker.toml`
-3. `./Cargo.toml` → `[workspace.metadata.code-ranker]` or `[package.metadata.code-ranker]`
+1. `./archsage.toml` (current working directory)
+2. `<workspace>/archsage.toml`
+3. `./Cargo.toml` → `[workspace.metadata.archsage]` or `[package.metadata.archsage]`
 4. `<workspace>/Cargo.toml` → same metadata sections
 
 **C. Nothing found** → pure built-in defaults.
@@ -97,7 +97,7 @@ files the log shows the merge order: `a.toml ⊕ b.toml`.
 
 ### The per-language overlay — `[plugins.<lang>]` and `[plugins.base]`
 
-A project's `code-ranker.toml` can override **any** key of a language's built-in
+A project's `archsage.toml` can override **any** key of a language's built-in
 config — not just `[metrics]` — through two per-language layers:
 
 - **`[plugins.base]`** — a **virtual** base language. It is not a real plugin;
@@ -162,7 +162,7 @@ Flags with **no TOML equivalent** (they shape this run's output, not the config)
 `--baseline`, `--prompt`, `--focus-path`, `--focus`, `--output-format`, `--top`,
 `--exit-zero`, `--suggest-config`, `--severity`, `--export-full-config`.
 
-Full flag reference: [CLI.md](../code-ranker-cli/CLI.md).
+Full flag reference: [CLI.md](../archsage-cli/CLI.md).
 
 ---
 
@@ -170,7 +170,7 @@ Full flag reference: [CLI.md](../code-ranker-cli/CLI.md).
 
 Inline overrides are **not** arbitrary TOML paths — they are matched against a
 fixed allowlist in
-[`config/load/overrides.rs`](../../crates/code-ranker-cli/src/config/load/overrides.rs).
+[`config/load/overrides.rs`](../../crates/archsage-cli/src/config/load/overrides.rs).
 An unrecognized key is a hard error (`unknown config key …`). Anything outside
 this list (e.g. a custom `[plugins.base.metrics.<key>]`, a `[plugins.base.report]`
 view, a `[plugins.base.rules.checks]`)
@@ -191,7 +191,7 @@ view, a `[plugins.base.rules.checks]`)
 
 ```bash
 # inline equivalents — no file needed
-code-ranker check --config plugins.base.rules.thresholds.file.sloc=800 \
+archsage check --config plugins.base.rules.thresholds.file.sloc=800 \
                   --config plugins.base.rules.cycles.chain=7 \
                   --config plugins.base.ignore.tests=off
 ```
@@ -206,7 +206,7 @@ fast (`unknown threshold metric …`).
 
 Each language plugin's config is assembled at **compile time** from `include_str!`'d
 TOML, deep-merged in this order (later overrides earlier), in
-[`plugins/src/config/parse.rs`](../../crates/code-ranker-plugins/src/config/parse.rs):
+[`plugins/src/config/parse.rs`](../../crates/archsage-plugins/src/config/parse.rs):
 
 ```
   defaults.toml  ⊕  [family base.toml]  ⊕  <lang>.toml
@@ -214,7 +214,7 @@ TOML, deep-merged in this order (later overrides earlier), in
 ```
 
 - **`defaults.toml`** —
-  [`crates/code-ranker-plugins/src/defaults.toml`](../../crates/code-ranker-plugins/src/defaults.toml).
+  [`crates/archsage-plugins/src/defaults.toml`](../../crates/archsage-plugins/src/defaults.toml).
   The language-neutral base: the common `[[principles]]` catalog, `doc_base`, the
   field-omission `[defaults]`, and the one-value-each `[ids]` / `[visibility]` /
   `[edges]` vocab every language shares.
@@ -232,7 +232,7 @@ language principle replaces a same-`id` base principle, a new `id` appends) — 
 ### Principle-doc resolution — the `base/` corpus fallback
 
 A principle's `doc_url` inherits from a shared corpus the same way config inherits
-`defaults.toml`. It resolves (in [`specs.rs`](../../crates/code-ranker-plugins/src/config/specs.rs))
+`defaults.toml`. It resolves (in [`specs.rs`](../../crates/archsage-plugins/src/config/specs.rs))
 to `{doc_base}/{doc_lang}/{id}.md` for the ids a language **overrides**, and to
 `{doc_base}/base/{id}.md` otherwise — `base/` is the language-neutral fallback
 corpus under [`plugins/`](../../plugins/). Which ids a language overrides is
@@ -280,7 +280,7 @@ Don't guess what won — dump it:
 
 ```bash
 # layers 1–3 for [project] + the merged [plugins.<lang>] config (every language), to a file
-code-ranker report . --export-full-config effective.toml
+archsage report . --export-full-config effective.toml
 ```
 
 `--export-full-config` writes `[project]` (built-in defaults ⊕ `--config` files)
@@ -289,4 +289,4 @@ active ones — the merged effective config for each, including its
 `[plugins.<lang>]` / `[plugins.base]` overlay). It does
 **not** include the transient layer-4/5 flag overrides — those are per-run only.
 
-See also: [customization guide](README.md) · [CLI reference](../code-ranker-cli/CLI.md).
+See also: [customization guide](README.md) · [CLI reference](../archsage-cli/CLI.md).

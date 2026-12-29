@@ -1,6 +1,6 @@
-# code-ranker — AI agent skill
+# archsage — AI agent skill
 
-`code-ranker` is a multi-language **structural analysis platform** an AI
+`archsage` is a multi-language **structural analysis platform** an AI
 assistant can drive. It builds a project's dependency graph, finds the structural
 problems that make code hard to change — dependency **cycles** (ADP), heavy
 **coupling** (Henry–Kafura), and complexity hotspots — ranks them worst-first, and
@@ -26,11 +26,11 @@ This is the short guide for driving it — the commands below operate the tool.
   principle; `docs <lang> <category>` (`loc`, `complexity`, …) lists a category;
   `docs <lang> <ID>` prints one metric or principle (`docs rust hk`,
   `docs rust SRP`). Always exits `0`.
-- **`help`** — usage for the binary or any command (`code-ranker --help`,
-  `code-ranker <command> --help`, or `-h <command>`). Lists every flag.
+- **`help`** — usage for the binary or any command (`archsage --help`,
+  `archsage <command> --help`, or `-h <command>`). Lists every flag.
 
 `[input]` (default `.`) is polymorphic: a directory is analyzed; a `.json` / `.html`
-snapshot is read back with no re-analysis. Keep old `.code-ranker/` snapshots — they
+snapshot is read back with no re-analysis. Keep old `.archsage/` snapshots — they
 are baselines for a before/after diff (`--baseline <snapshot>`).
 
 **`[input]` sets the graph *root*, not the ranking *scope*.** Pointing it at one
@@ -42,7 +42,7 @@ axes.
 
 ## Read the tool's output — don't parse its files, don't truncate it
 
-code-ranker **is** the query layer. You never need to parse the JSON snapshot
+archsage **is** the query layer. You never need to parse the JSON snapshot
 (`jq`, ad-hoc greps over the report) — everything is available directly from the
 console, already ranked and labelled:
 
@@ -66,13 +66,13 @@ every `report` / `check` run must resolve a plugin first — so pass
 `--plugins <lang>` alongside `--prompt` /
 `--output.scorecard` / `--focus`. A run that omits it can't pick a language and
 stops at the language picker instead of producing the prompt:
-`code-ranker report --plugins <lang> --prompt HK --top 1`.
+`archsage report --plugins <lang> --prompt HK --top 1`.
 
 The `.json` / `.html` artifacts exist for the HTML viewer and for `--baseline`
 diffs — not for you to read or parse. If you find yourself writing `jq` against a
 report, stop and use a flag above instead.
 
-**Never pipe code-ranker output through `head` / `tail` / `sed` / `cut` /
+**Never pipe archsage output through `head` / `tail` / `sed` / `cut` /
 `awk`.** The scorecard puts the metric value in a right-hand column and the
 prompt emits multi-line connection blocks — line-truncating tools cut off
 exactly the numbers and edges you need and silently drop rows, which leads you
@@ -82,7 +82,7 @@ to wrong conclusions. Bound the output **at the source** with `--focus-path` and
 <!-- ai:select-start -->
 ## Select a language
 
-`code-ranker` analyzes **one** language per run, selected by a plugin — and none
+`archsage` analyzes **one** language per run, selected by a plugin — and none
 could be resolved here:
 
 > {reason}
@@ -91,10 +91,10 @@ Pick one of: **{plugins}**. Either name it per run (applies to `check` / `report
 too):
 
 ```sh
-code-ranker check . --plugins <name>
+archsage check . --plugins <name>
 ```
 
-…or set it once in a `code-ranker.toml` at the project root, so every command picks
+…or set it once in an `archsage.toml` at the project root, so every command picks
 it up:
 
 ```toml
@@ -103,7 +103,7 @@ version = "{config_version}"
 enabled = ["<name>"]
 ```
 
-Then re-run `code-ranker docs <name> ai` for the full playbook and the principle/metric catalog.
+Then re-run `archsage docs <name> ai` for the full playbook and the principle/metric catalog.
 <!-- ai:select-end -->
 
 ## The two that matter most
@@ -119,9 +119,9 @@ inspect the worst tier with `--severity warning`.
 ## The fix loop
 
 ```sh
-code-ranker check . --plugins <lang>                          # 1. the gate verdict
-code-ranker report . --plugins <lang> --output.scorecard --focus ADP --top 1   # 2. focus one metric/principle, worst-first
-code-ranker docs <lang> <principle>                           # 3. READ the deep doc — before you touch code
+archsage check . --plugins <lang>                          # 1. the gate verdict
+archsage report . --plugins <lang> --output.scorecard --focus ADP --top 1   # 2. focus one metric/principle, worst-first
+archsage docs <lang> <principle>                           # 3. READ the deep doc — before you touch code
 ```
 
 **Step 3 is not optional — read the `docs <lang> <principle>` page before proposing a
@@ -141,7 +141,7 @@ above.
 
 ## Principles & metrics
 
-Each entry summarizes one principle or metric; run `code-ranker docs <lang> <ID>`
+Each entry summarizes one principle or metric; run `archsage docs <lang> <ID>`
 to print its full doc (offline, straight to the terminal).
 
 <!-- doc:tldr-index -->

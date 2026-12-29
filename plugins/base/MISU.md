@@ -362,9 +362,9 @@ need. A single-use invariant ("this function takes a sequence that
 must have an even number of elements") may be cheaper as a runtime
 assertion.
 
-## How code-ranker detects representable-invalid-state risk
+## How archsage detects representable-invalid-state risk
 
-Code Ranker's static graph cannot directly read invariants. It can flag
+ArchSage's static graph cannot directly read invariants. It can flag
 *structural risk*:
 
 | Signal | Interpretation |
@@ -374,9 +374,9 @@ Code Ranker's static graph cannot directly read invariants. It can flag
 | String-typed identifiers across many call sites | Distinct-value-type candidates. Detectable from AST. |
 | Functions taking same-type arguments without naming | Swapping risk. AST analysis. |
 
-Code Ranker's current rule set does not catch these directly. The
+ArchSage's current rule set does not catch these directly. The
 **LLM-verification** prompt mode (see
-`cpt-code-ranker-fr-prompt-composer`) can ask an LLM reading the code
+`cpt-archsage-fr-prompt-composer`) can ask an LLM reading the code
 to flag these patterns.
 
 ## Suggested recommendation template

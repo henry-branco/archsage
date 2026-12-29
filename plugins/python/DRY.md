@@ -509,10 +509,10 @@ Cross-package DRY in a Python monorepo shows up as:
 - A `conftest.py` fixture re-declared in every test subdirectory.
   Fix: hoist to a parent `conftest.py`; pytest discovers it.
 
-## How code-ranker detects DRY violations
+## How archsage detects DRY violations
 
 DRY is the hardest principle to detect automatically — knowledge
-duplication does not have a graph signature. Code Ranker can flag
+duplication does not have a graph signature. ArchSage can flag
 *candidates*:
 
 | Signal | DRY interpretation |
@@ -524,10 +524,10 @@ duplication does not have a graph signature. Code Ranker can flag
 | Repeated `__init__` parameter lists across dataclasses/Pydantic models | Possible duplicated schema. |
 | Multiple `pyproject.toml`s pinning the same dependency at the same version | Workspace consolidation opportunity. |
 
-Code Ranker's static graph cannot tell you whether two functions
+ArchSage's static graph cannot tell you whether two functions
 *encode the same knowledge* — that requires understanding the
 function bodies. A future rule could flag literal duplication and
-let the LLM-verification step (see `cpt-code-ranker-fr-prompt-composer`)
+let the LLM-verification step (see `cpt-archsage-fr-prompt-composer`)
 decide.
 
 ## Suggested recommendation template
@@ -541,7 +541,7 @@ decide.
 > column width, an email subject limit, a UI hint), keep them
 > separate.
 >
-> Code Ranker cannot tell which case applies. See *Pragmatic Programmer*
+> ArchSage cannot tell which case applies. See *Pragmatic Programmer*
 > Topic 9 and matklad's "Three Levels of Repetition" for guidance
 > on the call.
 <!-- doc:base "Related principles" -->

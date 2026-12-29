@@ -1,6 +1,6 @@
 # How a line is counted
 
-**TL;DR**: Code Ranker classifies every physical line of a source file into
+**TL;DR**: ArchSage classifies every physical line of a source file into
 exactly one LOC bucket — `sloc`, `cloc`, `blank`, or `tloc`. Inline tests are
 split off *first* (test-annotated items), so they never inflate the production
 size, HK, or complexity of a file. The walk-through below counts a 14-line
@@ -9,7 +9,7 @@ hello-world by hand.
 ## What "correct" means (normative)
 
 This file is the **source of truth** for *what each metric counts* — the
-definition the **Metric Accuracy** goal (`cpt-code-ranker-nfr-metric-accuracy`)
+definition the **Metric Accuracy** goal (`cpt-archsage-nfr-metric-accuracy`)
 and its tests assert against (see [`docs/metric-correctness.md`](../../docs/metric-correctness.md)).
 Three rules hold for **every** metric below, so the per-metric sections only list
 what *does* count:
@@ -30,7 +30,7 @@ a look-alike (comment / string / identifier / …) and assert no metric moves. T
 set may be a superset of the analyzer's exact increment triggers — guarding a
 non-trigger keyword is harmless, missing a real one is not:
 `if`, `else`, `match`, `while`, `for`, `loop`, `return`, `unsafe`, `&&`, `||`,
-`?`. (The per-language false-positive matrix in `code-ranker-plugins`'s tests
+`?`. (The per-language false-positive matrix in `archsage-plugins`'s tests
 iterates this exact list, and a test asserts the list it uses is documented here —
 so the two cannot drift.)
 
@@ -177,7 +177,7 @@ combine as **`cyclomatic = spaces + branches`**.
 > [Weighted Methods per Class](https://pdepend.org/documentation/software-metrics/weighted-method-count.html)
 > (Chidamber–Kemerer) metric, reported by SciTools as *SumCyclomatic*. Per that
 > theory the per-function sum carries no container term; the algorithm of record
-> additionally counts the file unit's own base path, and `code-ranker` follows the
+> additionally counts the file unit's own base path, and `archsage` follows the
 > analyzer (its source of truth) rather than re-deriving the textbook value, so
 > `cyclomatic` and the analyzer-computed `mi` use one consistent number.
 
@@ -401,7 +401,7 @@ simply has no `tloc` average rather than a misleading `0`.
 
 ## Where these formulas come from
 
-Each metric traces back to a published source; Code Ranker just implements them
+Each metric traces back to a published source; ArchSage just implements them
 (in its in-tree per-language engines) over the production remainder.
 
 - **Halstead** (`vocabulary`, `length`, `volume`, `effort`, `time`, `bugs`) —

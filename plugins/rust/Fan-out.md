@@ -32,6 +32,6 @@ For each high-fan-out module:
   belongs in a module closer to those dependencies
   (see [LoD](LoD.md) — talk to immediate collaborators, not the
   whole graph).
-<!-- doc:base "How code-ranker surfaces it" -->
+<!-- doc:base "How archsage surfaces it" -->
 <!-- doc:base "Related principles" -->
 <!-- doc:base "References" -->

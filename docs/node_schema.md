@@ -1,7 +1,7 @@
 # Node JSON Schema
 
-Reference for the node objects emitted in code-ranker snapshot files
-(`.code-ranker/{ts}-{git-hash-3}.json`, `schema_version: "5.0"`), under
+Reference for the node objects emitted in archsage snapshot files
+(`.archsage/{ts}-{git-hash-3}.json`, `schema_version: "5.0"`), under
 `languages.<lang>.graphs.files.nodes`. The snapshot carries one entry per analyzed
 language under `languages`; each language has its own `graphs` map with one level —
 `files` — (optionally also `functions`), so every node is either a source `file` or
@@ -92,7 +92,7 @@ so they are portable across machines:
 | prefix | resolves to |
 |--------|-------------|
 | `{target}` | the analyzed project root |
-| `{workspace}` | the code-ranker workspace root (cwd) |
+| `{workspace}` | the archsage workspace root (cwd) |
 | `{registry}` | Cargo registry cache |
 | `{cargo}` | Cargo home (`$CARGO_HOME`, holds `git/checkouts/…`) |
 | `{rustup}` | rustup toolchain root |
@@ -208,12 +208,12 @@ external libraries are never read. Each is omitted when it rounds to its
 
 Tier-1 counts (`cognitive`, `exits`, `args`, `closures`, LOC, Halstead base
 counts) come from each plugin's `metrics()` step, which runs its in-tree
-`tree-sitter` engine and produces a `code_ranker_plugin_api::MetricInputs`. The
+`tree-sitter` engine and produces an `archsage_plugin_api::MetricInputs`. The
 tier-2 metrics below (`cyclomatic`, Halstead `volume`/`effort`/…, `mi`/`mi_sei`) are
-**declarative** — CEL `formula_cel` + spec in `code-ranker-graph/metrics/builtin.toml`,
+**declarative** — CEL `formula_cel` + spec in `archsage-graph/metrics/builtin.toml`,
 evaluated by the registry engine; the orchestrator writes both tiers onto the node
-via `code_ranker_graph::write_metrics`. User metrics (`[plugins.base.metrics.<key>]`) are emitted
-the same way. Coupling and `cycle` are added by `code-ranker-graph`.
+via `archsage_graph::write_metrics`. User metrics (`[plugins.base.metrics.<key>]`) are emitted
+the same way. Coupling and `cycle` are added by `archsage-graph`.
 
 ### Complexity — `cyclomatic`, `cognitive`, `exits`, `args`, `closures`
 
@@ -309,11 +309,11 @@ omitted for structural `contains` edges and for edges the plugin can't place
 (e.g. Rust bare-path references). When several imports collapse onto one
 deduplicated edge, the first one's line is kept. `check` uses it to point a cycle
 violation at a concrete spot to break (see the `github` / `sarif` annotations in
-[CLI.md](code-ranker-cli/CLI.md)).
+[CLI.md](archsage-cli/CLI.md)).
 
 ---
 
 **Related docs**: [DESIGN.md](DESIGN.md) §3.1 Domain Model / §3.7 Snapshot File
 Format (the product [PRD.md](PRD.md) keeps no JSON details). The schema
-is defined by the `Node` / `Edge` structs in `crates/code-ranker-plugin-api/src/`
-and the `Snapshot` / `LevelGraph` structs in `crates/code-ranker-graph/src/`.
+is defined by the `Node` / `Edge` structs in `crates/archsage-plugin-api/src/`
+and the `Snapshot` / `LevelGraph` structs in `crates/archsage-graph/src/`.

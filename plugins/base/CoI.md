@@ -320,7 +320,7 @@ define_id_type(TransactionId)
   `Uuid.random()`, which is the entire point — explicit at every
   call site.
 
-## How code-ranker detects composition issues
+## How archsage detects composition issues
 
 The graph signals:
 
@@ -332,7 +332,7 @@ The graph signals:
 | Multiple string-typed identifiers passed around | Wrapper-type candidates |
 | A single-field wrapper type without a validating constructor | Wrapper with broken encapsulation |
 
-Code Ranker's `god-module-coupling` and `high-fan-in-public-api` rules
+ArchSage's `god-module-coupling` and `high-fan-in-public-api` rules
 indirectly capture the "fat interface" issue. A future rule could flag:
 
 - Interfaces with > N methods AND multiple implementations → ISP

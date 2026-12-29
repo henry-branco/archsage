@@ -10,7 +10,7 @@ reading flow cost more the deeper they nest**.
   `for` inside a `match` costs far more than three flat `if`s.
 - A flat sequence of branches barely accrues; a deeply pyramided one explodes.
 
-Code Ranker sums this over every function in the file. Where cyclomatic counts
+ArchSage sums this over every function in the file. Where cyclomatic counts
 *paths*, cognitive counts *reading effort* — the same branch count nested deeply
 scores much higher.
 

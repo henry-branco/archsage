@@ -1,6 +1,6 @@
 # How a line is counted (in Rust)
 
-**TL;DR**: Code Ranker classifies every physical line of a Rust file into exactly
+**TL;DR**: ArchSage classifies every physical line of a Rust file into exactly
 one LOC bucket — `sloc`, `cloc`, `blank`, or `tloc`. Inline tests are split off
 *first* (`#[cfg(test)]` / `#[test]` / `#[bench]`), so they never inflate the
 production size, HK, or complexity of a file. The walk-through below counts a
@@ -9,7 +9,7 @@ production size, HK, or complexity of a file. The walk-through below counts a
 ## What "correct" means (normative)
 
 This file is the **source of truth** for *what each metric counts* in Rust — the
-definition the **Metric Accuracy** goal (`cpt-code-ranker-nfr-metric-accuracy`)
+definition the **Metric Accuracy** goal (`cpt-archsage-nfr-metric-accuracy`)
 and its tests assert against (see [`docs/metric-correctness.md`](../../docs/metric-correctness.md)).
 Three rules hold for **every** metric below, so the per-metric sections only list
 what *does* count:
@@ -30,7 +30,7 @@ look-alike (comment / string / identifier / …) and assert no metric moves. The
 set may be a superset of the analyzer's exact increment triggers — guarding a
 non-trigger keyword is harmless, missing a real one is not:
 `if`, `else`, `match`, `while`, `for`, `loop`, `return`, `unsafe`, `&&`, `||`,
-`?`. (The FP matrix in the `rust` module of `code-ranker-plugins`'s tests iterates this exact list, and a
+`?`. (The FP matrix in the `rust` module of `archsage-plugins`'s tests iterates this exact list, and a
 test asserts the list it uses is documented here — so the two cannot drift.)
 
 Per-function metrics (`cyclomatic`, `cognitive`, `exits`, `args`, `closures`) are
@@ -123,7 +123,7 @@ Two consequences worth remembering:
 other metric is *derived* over the production remainder (lines 1–5 in our
 example) and belongs to the whole unit, not to a single line. They come from
 two sources: the **in-tree `rust_ts` engine** (complexity, Halstead, MI —
-ported from `rust-code-analysis`'s rules, in the `rust` module of `code-ranker-plugins`) and the **dependency graph** (`fan_in` /
+ported from `rust-code-analysis`'s rules, in the `rust` module of `archsage-plugins`) and the **dependency graph** (`fan_in` /
 `fan_out` / `hk`).
 
 ### `lloc` — logical lines of code
@@ -171,7 +171,7 @@ with only the file unit's vacuous `1`, so the metric is **omitted** (`omit_at`
 > [Weighted Methods per Class](https://pdepend.org/documentation/software-metrics/weighted-method-count.html)
 > (Chidamber–Kemerer) metric, reported by SciTools as *SumCyclomatic*. Per that
 > theory the per-function sum carries no container term; `rust-code-analysis`
-> additionally counts the file unit's own base path, and `code-ranker` follows the
+> additionally counts the file unit's own base path, and `archsage` follows the
 > analyzer (its source of truth) rather than re-deriving the textbook value, so
 > `cyclomatic` and the analyzer-computed `mi` use one consistent number.
 
@@ -373,7 +373,7 @@ simply has no `tloc` average rather than a misleading `0`.
 
 ## Where these formulas come from
 
-Each metric traces back to a published source; Code Ranker just implements them
+Each metric traces back to a published source; ArchSage just implements them
 (in its in-tree `tree-sitter` engines, porting `rust-code-analysis`'s rules) over
 the production remainder.
 

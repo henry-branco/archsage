@@ -228,7 +228,7 @@ use other_crate::Pool;
 
 The path is one hop. Internals are free to evolve.
 
-## How code-ranker detects LoD violations
+## How archsage detects LoD violations
 
 Module-level LoD violations have a graph signature:
 

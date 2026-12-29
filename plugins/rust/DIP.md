@@ -273,9 +273,9 @@ split shown in [ISP](ISP.md) also lowers the *implementor's* fan_in. Match the
 remedy to the dominant factor: `fan_out` heavy → DIP (own the port); `fan_in`
 heavy → ISP (segregate the surface).
 
-## How code-ranker detects DIP violations
+## How archsage detects DIP violations
 
-Code Ranker's crate-level graph is precisely the DIP arrow:
+ArchSage's crate-level graph is precisely the DIP arrow:
 
 | Signal | DIP interpretation |
 |---|---|
@@ -283,9 +283,9 @@ Code Ranker's crate-level graph is precisely the DIP arrow:
 | `domain` crate's `Cargo.toml` lists I/O crates | Same. |
 | Trait defined in infra crate is `use`d from domain crate | Trait is in the wrong place. |
 | Crate-level cycle between `domain` and an infra crate | Bidirectional dependency — DIP is bilaterally violated. |
-| `lib`-categorized crate depends on `module`/`app`/`example`-categorized crate | Layer violation flag. Already covered by code-ranker's layer-violations report. |
+| `lib`-categorized crate depends on `module`/`app`/`example`-categorized crate | Layer violation flag. Already covered by archsage's layer-violations report. |
 
-Cross-references to existing code-ranker capabilities:
+Cross-references to existing archsage capabilities:
 
 - The **layer-violations** view in the analysis report directly maps:
   "no lib should depend on a module/app/example crate".

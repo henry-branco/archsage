@@ -314,20 +314,20 @@ Downstream code on the old package can still interoperate with code on
 the new package because the type identity is preserved. The pattern
 opens a path for additive evolution across major-version boundaries.
 
-## How code-ranker detects OCP violations
+## How archsage detects OCP violations
 
 OCP violations are subtler than SRP — they often look like normal
-code until upstream-evolution time. Code Ranker can flag the structural
+code until upstream-evolution time. ArchSage can flag the structural
 *precursors*:
 
 | Signal | OCP interpretation |
 |---|---|
 | Public interface with N implementations across multiple packages | If unsealed, every method addition is breaking. The `high-fan-in-public-api` rule already flags hotspots; OCP advice is to seal. |
-| Public discriminated type without an extensibility marker, handled in many places | Same hazard for variant addition. Code Ranker's `node_visibility` plus a cross-package match-count would catch this in a future rule. |
+| Public discriminated type without an extensibility marker, handled in many places | Same hazard for variant addition. ArchSage's `node_visibility` plus a cross-package match-count would catch this in a future rule. |
 | Public type with literal-construction sites across packages | Same hazard for field addition. |
 | Blanket glob re-exports | Closes nothing — every public item of the source becomes part of *your* contract; you cannot rename them without breaking. |
 
-Cross-references in code-ranker's catalog:
+Cross-references in archsage's catalog:
 
 - `high-fan-in-public-api` already prescribes sealed interfaces and
   extensible types. Severity escalates when the API is unsealed.

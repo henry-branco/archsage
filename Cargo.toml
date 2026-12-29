@@ -7,15 +7,15 @@ version = "5.0.4"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
-repository = "https://github.com/code-ranker-com/code-ranker"
+repository = "https://github.com/henry-branco/archsage"
 keywords = ["dependency-graph", "coupling", "refactoring", "code-quality", "static-analysis"]
 categories = ["development-tools", "command-line-utilities"]
 
 [workspace.dependencies]
-code-ranker-graph = { path = "crates/code-ranker-graph", version = "5.0.4" }
-code-ranker-plugin-api = { path = "crates/code-ranker-plugin-api", version = "5.0.4" }
-code-ranker-plugins = { path = "crates/code-ranker-plugins", version = "5.0.4" }
-code-ranker-viewer = { path = "crates/code-ranker-viewer", version = "5.0.4" }
+archsage-graph = { path = "crates/archsage-graph", version = "5.0.4" }
+archsage-plugin-api = { path = "crates/archsage-plugin-api", version = "5.0.4" }
+archsage-plugins = { path = "crates/archsage-plugins", version = "5.0.4" }
+archsage-viewer = { path = "crates/archsage-viewer", version = "5.0.4" }
 
 anyhow = "1.0"
 cel = "0.13"
@@ -32,7 +32,6 @@ serde_json = "1.0"
 syn = { version = "2", features = ["full", "visit"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 tempfile = "3"
-thiserror = "1"
 which = "8"
 
 # One version of each tree-sitter grammar across the whole workspace (plugins +
