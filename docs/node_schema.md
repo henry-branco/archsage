@@ -268,7 +268,7 @@ metric's live "formula = this node's numbers" derivation line, the way `hk` does
 ### Coupling — `fan_in`, `fan_out`, `fan_out_external`, `hk`
 
 Derived from the dependency graph (edges), not source code. `fan_in` / `fan_out`
-/ `hk` count **internal** file→file flow (`uses`) partners only; edges to
+/ `hk` count **internal** file→file flow (`uses`, `type_only`) partners only; edges to
 `external` library nodes are excluded and counted in `fan_out_external` instead.
 Non-flow edges (`contains`, `reexports`, `super`) are excluded from all of these.
 
@@ -286,12 +286,13 @@ Non-flow edges (`contains`, `reexports`, `super`) are excluded from all of these
 Edges live in `languages.<lang>.graphs.files.edges`, each a flat object:
 
 ```json
-{ "source": "<node-id>", "kind": "uses | reexports | contains | super", "target": "<node-id>", "line": 12 }
+{ "source": "<node-id>", "kind": "uses | type_only | reexports | contains | super", "target": "<node-id>", "line": 12 }
 ```
 
 | `kind` | flow? | drawn? | counted in fan-in / HK / cycles? |
 |--------|:--:|:--:|:--:|
 | `uses` | yes | solid | yes |
+| `type_only` | yes | solid | fan-in and HK yes, cycles **no** — a Python import under `if TYPE_CHECKING:`, which does not run. A file also imported at runtime has only the `uses` edge |
 | `reexports` | no | dashed¹ | no — a `pub use` facade is not a dependency |
 | `contains` | no | dashed¹ | no — structural module ownership (`mod foo;`), kept as metadata |
 | `super` | no | dashed¹ | no — a glob `use super::*` / `use crate::<ancestor>::*` namespace pull (Rust). Usually scope-sugar; but when the child really uses a parent item via the glob it is a real back-dependency (a low-priority cycle), kept non-flow because the two are indistinguishable without name resolution — see [cycles.md](cycles.md) |

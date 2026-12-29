@@ -288,3 +288,61 @@ fn analyze_directory_no_op_when_auto_detect_finds_nothing() {
         "the no-op snapshot still carries the current schema version"
     );
 }
+
+/// A project where Rust cannot be analyzed (its manifest names no package) and Python can,
+/// with an import cycle that exists only for type checkers.
+fn half_broken_project() -> (tempfile::TempDir, AnalyzeArgs) {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, text) in [
+        ("Cargo.toml", "[package]\nname = \"\"\n"),
+        ("requirements.txt", ""),
+        ("a.py", "if TYPE_CHECKING:\n    import b\n"),
+        ("b.py", "import a\n"),
+    ] {
+        fs::write(dir.path().join(name), text).unwrap();
+    }
+    let args = AnalyzeArgs {
+        input: dir.path().to_path_buf(),
+        plugins: vec![],
+        config: vec![],
+        ignore_paths: vec![],
+        git_branch: None,
+        git_commit: None,
+        git_dirty_files: None,
+        git_origin: None,
+    };
+    (dir, args)
+}
+
+#[test]
+fn one_failing_language_leaves_the_others_in_the_snapshot() {
+    let (_dir, args) = half_broken_project();
+    let analyzed = analyze_directory(&args, &[], &[]).unwrap();
+    assert_eq!(analyzed.snapshot.plugins, ["python"]);
+    let [failure] = analyzed.failures.as_slice() else {
+        panic!("one failure expected: {:?}", analyzed.failures);
+    };
+    assert_eq!(failure.to_string(), "plugin 'rust' failed");
+}
+
+#[test]
+fn a_failing_language_alone_is_an_error() {
+    let (_dir, mut args) = half_broken_project();
+    args.plugins = vec!["rust".into()];
+    let err = analyze_directory(&args, &[], &[]).err().unwrap();
+    assert_eq!(err.to_string(), "plugin 'rust' failed");
+}
+
+#[test]
+fn a_type_only_import_is_coupling_but_not_a_cycle() {
+    let (_dir, args) = half_broken_project();
+    let analyzed = analyze_directory(&args, &[], &[]).unwrap();
+    assert!(analyzed.violations.is_empty());
+    let files = &analyzed.snapshot.languages["python"].graphs["files"];
+    assert!(files.cycles.is_empty());
+    let b = files.nodes.iter().find(|n| n.name == "b.py").unwrap();
+    assert_eq!(
+        b.attrs.get("fan_in"),
+        Some(&archsage_plugin_api::attrs::AttrValue::Int(1))
+    );
+}

@@ -38,8 +38,16 @@ aliases = ["py"]
 # ──────────────────────────────────────────────────────────────────────────────
 
 extensions = ["py"]
-detect_markers = ["pyproject.toml", "setup.py", "setup.cfg"]
-skip_dirs = ["venv", "__pycache__", "node_modules"]
+detect_markers = [
+    "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile", "uv.lock",
+    "poetry.lock", "manage.py",
+]
+skip_dirs = ["venv", "__pycache__", "node_modules", "site-packages"]
+
+# Files that make a nested directory a project of its own, and so an import root.
+# Narrower than `detect_markers`: a `docs/requirements.txt` lists what to install, it
+# does not turn `docs/` into a package.
+project_markers = ["pyproject.toml", "setup.py", "setup.cfg"]
 
 # The implicit package-init file stem (`pkg/__init__.py` → module `pkg`), collapsed
 # into its parent package by `file_to_module_path` — DATA, not code (the collapse
@@ -49,7 +57,7 @@ skip_dirs = ["venv", "__pycache__", "node_modules"]
 package_init_file = "__init__.py"
 
 # Subdirectories of a project (the workspace, or any nested directory holding a
-# `detect_markers` file) that are import roots rather than packages: with the
+# `project_markers` file) that are import roots rather than packages: with the
 # `src/` layout, `src/shop/app.py` is imported as `shop.app`, not `src.shop.app`.
 source_dirs = ["src"]
 
@@ -116,6 +124,17 @@ method = "method"
 default = "function"
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Edge kinds. `uses` is inherited from `defaults.toml`; Python adds the imports that
+# only type checkers follow.
+# ──────────────────────────────────────────────────────────────────────────────
+
+[edge_kinds.type_only]
+flow = true
+cycles = false
+label = "type-only"
+description = "Type-only import — made under `if TYPE_CHECKING:`, so it is seen by type checkers and does not run.<br>It counts as coupling, but cannot cause an import cycle at runtime."
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Import / dependency-graph tree-sitter NODE-KIND strings the structure builder
 # (`structure.rs`) keys on when extracting imports. The walk LOGIC stays in Rust;
 # *which* node kinds it matches is data. `aliased_import`'s `name` field, the
@@ -128,12 +147,20 @@ import_statement = "import_statement"
 import_from_statement = "import_from_statement"
 dotted_name = "dotted_name"
 aliased_import = "aliased_import"
+if_statement = "if_statement"
+else_clause = "else_clause"
+not_operator = "not_operator"
+# The name whose `if` guards imports made for type checkers only.
+type_checking = "TYPE_CHECKING"
 
 # tree-sitter field-name API navigation (`child_by_field_name`): the `name` of an
 # `aliased_import` and the `module_name` of an `import_from_statement`.
 [fields]
 name = "name"
 module_name = "module_name"
+condition = "condition"
+consequence = "consequence"
+argument = "argument"
 
 # Visibility output vocabulary written into a file node's `visibility` attr.
 # `public` is inherited from `defaults.toml`; Python adds `restricted` (single

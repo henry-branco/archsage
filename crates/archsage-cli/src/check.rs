@@ -41,6 +41,10 @@ pub(crate) fn run_check(
     suggest_config: bool,
 ) -> Result<()> {
     let a = analyze_input(args, cycle_rules, thresholds)?;
+    // A gate must not pass on a partial analysis.
+    if let Some(e) = a.failures.into_iter().next() {
+        return Err(e);
+    }
     let project = project_name(&a.snapshot.target);
     let plugins = a.snapshot.plugins.join(", ");
 

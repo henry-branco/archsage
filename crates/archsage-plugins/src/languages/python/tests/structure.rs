@@ -36,10 +36,10 @@ fn test_convention_lists_load_from_config() {
 }
 
 #[test]
-fn uses_edge_kind_resolves_against_published_vocab() {
+fn import_edge_kinds_resolve_against_published_vocab() {
     // The tagged kind is validated against the merged `[edge_kinds]` (inherited
     // `uses` from defaults.toml) — never a bare literal.
-    assert_eq!(uses_edge_kind(), "uses");
+    assert_eq!(import_edge_kind(false), "uses");
 }
 
 #[test]
@@ -321,4 +321,103 @@ fn project_module_named_like_the_stdlib_wins_at_its_own_root() {
         edges_of(&[("a.py", "import types\n"), ("types.py", "")]),
         ["a.py -> types.py"]
     );
+}
+
+/// Like [`edges_of`], keeping only the type-only edges.
+fn type_only_edges_of(files: &[(&str, &str)]) -> Vec<String> {
+    let tmp = tempfile::TempDir::new().unwrap();
+    for (path, content) in files {
+        crate::test_support::write_file(tmp.path(), path, content);
+    }
+    let name = |id: &str| id.rsplit(['/', '\\']).next().unwrap_or(id).to_string();
+    let g = analyze(tmp.path(), false, &crate::test_support::IGNORE_ALL).unwrap();
+    let mut out: Vec<String> = g
+        .edges
+        .iter()
+        .filter(|e| e.kind == import_edge_kind(true))
+        .map(|e| format!("{} -> {}", name(&e.source), name(&e.target)))
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn a_script_sees_the_modules_next_to_it() {
+    assert_eq!(
+        edges_of(&[
+            ("pyproject.toml", ""),
+            ("helper.py", ""),
+            ("scripts/run.py", "import helper\nfrom tools.db import q\n"),
+            ("scripts/helper.py", ""),
+            ("scripts/tools/db.py", ""),
+        ]),
+        [
+            "scripts/run.py -> scripts/helper.py",
+            "scripts/run.py -> scripts/tools/db.py",
+        ]
+    );
+}
+
+#[test]
+fn a_neighbor_does_not_hide_a_library() {
+    // In a package, below a source directory, the file itself, the standard library.
+    assert_eq!(
+        edges_of(&[
+            ("pyproject.toml", ""),
+            ("app/__init__.py", ""),
+            ("app/util/aiohttp.py", ""),
+            ("app/util/net.py", "import aiohttp\n"),
+            ("src/acme/redis.py", ""),
+            ("src/acme/cache.py", "import redis\n"),
+            ("scripts/yaml.py", "import yaml\n"),
+            ("scripts/json.py", ""),
+            ("scripts/run.py", "import json\n"),
+        ]),
+        [
+            "app/util/net.py -> ext:aiohttp",
+            "scripts/run.py -> ext:json",
+            "scripts/yaml.py -> ext:yaml",
+            "src/acme/cache.py -> ext:redis",
+        ]
+    );
+}
+
+#[test]
+fn type_checking_imports_are_type_only() {
+    assert_eq!(
+        type_only_edges_of(&[
+            (
+                "a.py",
+                "import typing as t\n\
+                 if TYPE_CHECKING:\n    import b\n    if X:\n        import c\n\
+                 else:\n    import d\n\
+                 if t.TYPE_CHECKING:\n    import e\n\
+                 if not TYPE_CHECKING:\n    import f\nelse:\n    import g\n\
+                 if TYPE_CHECKING or X:\n    import h\n",
+            ),
+            ("b.py", ""),
+            ("c.py", ""),
+            ("d.py", ""),
+            ("e.py", ""),
+            ("f.py", ""),
+            ("g.py", ""),
+            ("h.py", ""),
+        ]),
+        [
+            "a.py -> b.py",
+            "a.py -> c.py",
+            "a.py -> e.py",
+            "a.py -> g.py"
+        ]
+    );
+}
+
+#[test]
+fn a_runtime_import_outweighs_a_type_only_one() {
+    let files = [
+        ("a.py", "if TYPE_CHECKING:\n    import b\nimport b\n"),
+        ("b.py", ""),
+    ];
+    assert!(type_only_edges_of(&files).is_empty());
+    assert_eq!(edges_of(&files), ["a.py -> b.py"]);
 }

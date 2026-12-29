@@ -42,6 +42,15 @@ pub(crate) struct ReportReco {
     pub(crate) language: Option<String>,
 }
 
+/// Name each language the report goes without, and why.
+fn warn_missing_languages(failures: &[anyhow::Error]) {
+    for e in failures {
+        logger::summary(&format!(
+            "⚠ {e:#}\n  → this language is NOT in the report; the others are"
+        ));
+    }
+}
+
 /// `report` — analyze (or read) the input and write artifacts. Which formats are
 /// written, and where, follows the `--output.<fmt>[.path]` flags and the
 /// `[output.<fmt>]` config (see [`want_format`]).
@@ -88,6 +97,7 @@ pub(crate) fn run_report(
     }
 
     let a = analyze_input(args, &[], &[])?;
+    warn_missing_languages(&a.failures);
 
     // A json/html/sarif format is selected by a CLI flag (`--output.<fmt>` /
     // `--output.<fmt>.path`) or by config (`enabled`, else a configured `path`).
@@ -190,6 +200,7 @@ pub(crate) fn run_report(
 /// concern, served analysis-free by the `docs` command.
 fn run_direct(args: &AnalyzeArgs, reco: &ReportReco) -> Result<()> {
     let a = analyze_input(args, &[], &[])?;
+    warn_missing_languages(&a.failures);
     let snap = &a.snapshot;
 
     // `--prompt <ID>`: compose the named principle/metric prompt to stdout.

@@ -108,3 +108,14 @@ fn dot_ignore_file_respected_when_enabled() {
     };
     assert_eq!(rs_files(root, &[], &off), vec!["keep.rs", "skip.rs"]);
 }
+
+#[test]
+fn virtual_environments_are_pruned_whatever_their_name() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    write_file(root, "a.rs", "");
+    write_file(root, "env/pyvenv.cfg", "");
+    write_file(root, "env/lib/x.rs", "");
+    write_file(root, "environment/y.rs", "");
+    assert_eq!(rs_files(root, &[], &ALL_ON), ["a.rs", "environment/y.rs"]);
+}

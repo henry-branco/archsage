@@ -382,3 +382,38 @@ fn base_is_not_a_registered_plugin() {
         "'base' must not be a real plugin name — it is a reserved virtual key for [languages.base]"
     );
 }
+
+/// Detect in a temp project holding `files`, with every plugin's built-in config.
+fn detected_in(files: &[&str]) -> Vec<String> {
+    let dir = tempfile::tempdir().unwrap();
+    for f in files {
+        let path = dir.path().join(f);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "").unwrap();
+    }
+    let cfgs = registry()
+        .iter()
+        .map(|p| (p.name().to_string(), p.config()))
+        .collect();
+    detect_all(&cfgs, dir.path(), &PluginInput::default())
+}
+
+#[test]
+fn python_is_detected_without_a_pyproject() {
+    for marker in [
+        "requirements.txt",
+        "Pipfile",
+        "uv.lock",
+        "poetry.lock",
+        "manage.py",
+    ] {
+        assert_eq!(detected_in(&[marker, "app/a.py"]), ["python"], "{marker}");
+    }
+}
+
+#[test]
+fn sources_alone_are_enough_only_when_no_other_code_is_found() {
+    assert_eq!(detected_in(&["app/a.py"]), ["python"]);
+    assert_eq!(detected_in(&["README.md", "app/a.py"]), ["md", "python"]);
+    assert_eq!(detected_in(&["Cargo.toml", "tools/gen.py"]), ["rust"]);
+}

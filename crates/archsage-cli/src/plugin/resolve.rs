@@ -112,6 +112,11 @@ pub fn effective_plugin_config(
 /// All plugins whose `detect()` returns `true` under their effective config;
 /// sorted alphabetically. Multiple matches are NORMAL (e.g. Rust + Markdown).
 ///
+/// When that finds no code (nothing, or only plugins marked `prose`), the plugins
+/// are asked again with `detect_by_source` set, so that a folder of sources without
+/// a project file is still analyzed. It is not the default because one helper script
+/// should not add its language to the report of an unrelated project.
+///
 /// `eff_cfgs` maps each registered plugin name to its pre-built effective config
 /// (call `effective_plugin_config` for each registered plugin beforehand).
 pub fn detect_all(
@@ -119,20 +124,34 @@ pub fn detect_all(
     workspace: &Path,
     input: &PluginInput,
 ) -> Vec<String> {
-    let reg = registry();
-    let mut found: Vec<String> = reg
-        .iter()
-        .filter(|p| {
-            let cfg = eff_cfgs
-                .get(p.name())
-                .map(|t| t as &toml::Table)
-                .unwrap_or(&EMPTY_TABLE);
-            p.detect(cfg, workspace, input)
-        })
-        .map(|p| p.name().to_string())
-        .collect();
-    found.sort_unstable();
-    found
+    let detect = |by_source: bool| -> Vec<String> {
+        let mut found: Vec<String> = registry()
+            .iter()
+            .filter(|p| {
+                let mut cfg = eff_cfgs.get(p.name()).cloned().unwrap_or_default();
+                if by_source {
+                    cfg.insert("detect_by_source".into(), true.into());
+                }
+                p.detect(&cfg, workspace, input)
+            })
+            .map(|p| p.name().to_string())
+            .collect();
+        found.sort_unstable();
+        found
+    };
+    let is_prose = |name: &String| {
+        eff_cfgs
+            .get(name)
+            .and_then(|c| c.get("prose"))
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false)
+    };
+    let found = detect(false);
+    if found.iter().all(is_prose) {
+        detect(true)
+    } else {
+        found
+    }
 }
 
 /// An empty TOML table used as the fallback effective config when none is present.

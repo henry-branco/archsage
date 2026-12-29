@@ -386,6 +386,9 @@ check against each other, but neither imports the other at module
 load time. The runtime import graph is acyclic; the type graph
 isn't, and type cycles are harmless.
 
+archsage follows this: such an import is a `type_only` dependency. It
+counts as coupling (fan-in, fan-out, HK) but never closes a cycle.
+
 Caveats:
 
 - The moment one of these names is needed at runtime (e.g.,

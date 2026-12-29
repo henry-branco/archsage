@@ -43,7 +43,7 @@ pub(super) static MODULE: LazyLock<ModuleLists> = LazyLock::new(|| {
             .to_string(),
         dot_exts,
         source_dirs: crate::config::string_list(&cfg, "source_dirs"),
-        project_markers: crate::config::string_list(&cfg, "detect_markers"),
+        project_markers: crate::config::string_list(&cfg, "project_markers"),
         stdlib: crate::config::string_list(&cfg, "stdlib_modules")
             .into_iter()
             .collect(),
@@ -93,7 +93,7 @@ struct ImportRoot {
 /// Every module of the workspace, indexed once per import root.
 ///
 /// The roots are the workspace itself, each nested project (a directory holding a
-/// `detect_markers` file), the `source_dirs` of either, and the directory above
+/// `project_markers` file), the `source_dirs` of either, and the directory above
 /// each top-level regular package. The last kind indexes packages only: the loose
 /// modules next to a package are not importable just because the package is. It is
 /// not inferred inside a source directory: there the root is already known, and
@@ -101,6 +101,8 @@ struct ImportRoot {
 pub(super) struct ModuleIndex {
     /// Deepest directory first, so the root nearest to an importing file wins.
     roots: Vec<ImportRoot>,
+    workspace: PathBuf,
+    files: HashSet<PathBuf>,
 }
 
 impl ModuleIndex {
@@ -109,10 +111,54 @@ impl ModuleIndex {
         self.roots.last().expect("the workspace is always a root")
     }
 
+    /// The modules next to `file`, when `file` can be a script: running it puts its own
+    /// folder first on the import path.
+    ///
+    /// Not for a file in a package, where `util/aiohttp.py` does not hide the `aiohttp`
+    /// library from its neighbors, nor for one below a source directory, whose folders
+    /// are packages even without an `__init__.py`. The file itself never answers.
+    fn beside(&self, file: &Path, candidates: &[String]) -> Vec<PathBuf> {
+        let Some(dir) = file.parent() else {
+            return Vec::new();
+        };
+        let in_package = dir
+            .ancestors()
+            .take_while(|d| d.starts_with(&self.workspace))
+            .any(is_package);
+        let in_source_dir = self
+            .roots
+            .iter()
+            .any(|r| r.dir != r.scope && dir != r.dir && dir.starts_with(&r.dir));
+        if in_package || in_source_dir {
+            return Vec::new();
+        }
+
+        let mut hits: Vec<PathBuf> = Vec::new();
+        for candidate in candidates {
+            let base: PathBuf = dir.join(candidate.split('.').collect::<PathBuf>());
+            let module = MODULE.dot_exts.iter().map(|e| {
+                let mut p = base.clone().into_os_string();
+                p.push(e);
+                PathBuf::from(p)
+            });
+            let package = std::iter::once(base.join(&MODULE.package_init_file));
+            // As in Python, a package wins over a module of the same name.
+            if let Some(hit) = package
+                .chain(module)
+                .find(|p| p != file && self.files.contains(p))
+                && !hits.contains(&hit)
+            {
+                hits.push(hit);
+            }
+        }
+        hits
+    }
+
     /// The modules an import in `file` can name, for the import `candidates`
     /// (dotted paths, most specific first).
     ///
-    /// The nearest root in scope that knows any candidate answers. Failing that, a
+    /// A module next to a script comes first (see [`beside`](Self::beside)), then the
+    /// nearest root in scope that knows any candidate. Failing that, a
     /// sibling project may provide the package (a monorepo) — but only when exactly
     /// one does, and never through a loose top-level module, which would let some
     /// `other/yaml.py` capture everybody's `import yaml`.
@@ -124,6 +170,12 @@ impl ModuleIndex {
             self.roots.iter().partition(|r| file.starts_with(&r.scope));
         let stdlib = candidates.iter().any(|c| is_stdlib(c));
 
+        if !stdlib {
+            let hits = self.beside(file, candidates);
+            if !hits.is_empty() {
+                return hits;
+            }
+        }
         if let Some(hits) = near
             .iter()
             .filter(|r| r.declared || !stdlib)
@@ -247,7 +299,11 @@ pub(super) fn build_module_index(workspace: &Path, py_files: &[PathBuf]) -> Modu
 
     let mut roots: Vec<ImportRoot> = roots.into_values().collect();
     roots.sort_by_key(|r| std::cmp::Reverse(r.dir.components().count()));
-    ModuleIndex { roots }
+    ModuleIndex {
+        roots,
+        workspace: workspace.to_path_buf(),
+        files: py_files.iter().cloned().collect(),
+    }
 }
 
 fn is_package(dir: &Path) -> bool {

@@ -64,6 +64,11 @@ resolution](CLI.md#plugin-resolution).
 | **invalid `--plugins`** | A name in `--plugins` (or the config `[plugins].enabled` list) is not a known language or alias. | Use a built-in language name (`rust`, `python`, `js`, …) or an alias (`rs`, `py`, `javascript`, …); `archsage docs` lists all with their aliases. |
 | **`docs`: subject without a language** | A subject was given to `docs` without a language (e.g. `docs hk`, `docs ai`). | Use `archsage docs <lang> <subject>` — bare `docs` lists the available languages. |
 
+**One language fails, others work** (e.g. `cargo` cannot resolve the project offline):
+`report` writes the languages that worked, names the one that failed on stderr and
+exits `0`. `check` fails with that error, so a gate never passes on a partial
+analysis. To gate the others anyway, name them with `--plugins`.
+
 For `report` the `scorecard` and `--prompt <ID>` are **per language**: when a `--focus
 <METRIC\|PRINCIPLE>` or `--prompt <ID>` selector resolves in two or more languages
 and `--language` is omitted, the command errors and lists the matching languages —

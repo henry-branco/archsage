@@ -37,12 +37,22 @@ impl LanguagePlugin for PythonPlugin {
         "python"
     }
 
-    fn detect(&self, cfg: &toml::Table, workspace: &Path, _input: &PluginInput) -> bool {
+    fn detect(&self, cfg: &toml::Table, workspace: &Path, input: &PluginInput) -> bool {
         // Project-detect marker filenames are DATA: read from `config.toml`'s
         // `detect_markers` (the detect logic stays in Rust).
+        let by_source = cfg
+            .get("detect_by_source")
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(false);
         crate::config::string_list(cfg, "detect_markers")
             .iter()
             .any(|f| workspace.join(f).exists())
+            || (by_source
+                && structure::has_sources(
+                    workspace,
+                    input.ignore_tests,
+                    &crate::walk::ignore_from(input),
+                ))
     }
 
     fn levels(&self, cfg: &toml::Table) -> Vec<Level> {

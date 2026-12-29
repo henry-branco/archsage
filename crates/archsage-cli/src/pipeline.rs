@@ -14,7 +14,8 @@ use archsage_graph::snapshot::{LanguageSnapshot, Snapshot, SnapshotInit};
 use archsage_plugin_api::plugin::PluginInput;
 use assemble::assemble_level;
 use helpers::{
-    flow_kinds, numeric_attrs, prune_unused_roots, prune_unused_roots_multi, registry_omit_at,
+    AnalyzerFailed, cycle_kinds, flow_kinds, gate_thresholds, numeric_attrs, prune_unused_roots,
+    prune_unused_roots_multi, registry_omit_at,
 };
 use std::collections::{BTreeMap, HashSet};
 
@@ -29,6 +30,9 @@ pub(crate) struct Analyzed {
     /// `[output.<fmt>]` config: per-format `path` template and `enabled` flag
     /// (CLI flags still win — resolved in `run_report`).
     pub(crate) output: config::OutputConfig,
+    /// One error per language missing from the snapshot because its analyzer failed
+    /// while others worked. `report` goes on without them, `check` must not.
+    pub(crate) failures: Vec<anyhow::Error>,
 }
 
 /// The per-language analysis result before it is merged into the snapshot.
@@ -63,7 +67,7 @@ fn analyze_one(
     // 1. Parse structure (absolute file-path ids).
     let t = logger::Timer::start(&format!("{plugin_name}: parse"));
     let (mut graph, levels) = plugin::analyze(plugin_name, eff_cfg, target, input)
-        .with_context(|| format!("plugin '{plugin_name}' failed"))?;
+        .with_context(|| AnalyzerFailed(plugin_name.to_string()))?;
     let file_count = graph.nodes.iter().filter(|n| n.kind == "file").count();
     timings.push(archsage_graph::snapshot::StageTime {
         stage: format!("{plugin_name}: parse"),
@@ -126,7 +130,8 @@ fn analyze_one(
     let level_spec = levels.into_iter().find(|l| l.name == "files");
     let flow_kinds = flow_kinds(level_spec.as_ref());
 
-    let mut cycles = archsage_graph::cycles::annotate_cycles(&mut graph, &flow_kinds);
+    let mut cycles =
+        archsage_graph::cycles::annotate_cycles(&mut graph, &cycle_kinds(level_spec.as_ref()));
     config::apply_cycle_rules(&mut cycles, &mut graph.nodes, &lang_cfg.rules.cycles);
     archsage_graph::annotate_coupling(&mut graph, &flow_kinds);
 
@@ -377,18 +382,27 @@ pub(crate) fn analyze_directory(
     // report/principles), resolved once per active language and reused for the gate.
     let mut rules_by_lang: BTreeMap<String, config::RulesConfig> = BTreeMap::new();
 
+    let mut failures: Vec<anyhow::Error> = Vec::new();
+
     for name in &active_plugins {
         let eff_cfg = active_eff_cfgs.get(name).cloned().unwrap_or_default();
         let lang_cfg = cfg.language_config(name)?;
         let lang_input = plugin_input(&lang_cfg);
-        let result = analyze_one(
+        let result = match analyze_one(
             name,
             &target,
             &lang_input,
             &eff_cfg,
             &lang_cfg,
             cfg.templates.prompt.as_deref(),
-        )?;
+        ) {
+            Ok(result) => result,
+            Err(e) if e.is::<AnalyzerFailed>() => {
+                failures.push(e);
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
 
         if !result.had_nodes {
             logger::summary(&format!(
@@ -427,6 +441,9 @@ pub(crate) fn analyze_directory(
     //     project markers) but every one of them produced zero nodes — that is
     //     very likely a misconfiguration (e.g. `--plugins rust` on a tree with
     //     no `.rs` files) and stays a hard error.
+    if languages.is_empty() && !failures.is_empty() {
+        return Err(failures.swap_remove(0));
+    }
     if languages.is_empty() && !active_plugins.is_empty() {
         anyhow::bail!(
             "all detected languages produced empty graphs in {} — \
@@ -472,43 +489,8 @@ pub(crate) fn analyze_directory(
         violations,
         rules_by_lang,
         output: cfg.output,
+        failures,
     })
-}
-
-/// The advisory `info`/`warning` tiers overlaid onto the metric specs (scorecard,
-/// viewer badges, prompt targeting), derived from the `check` gate so the report
-/// shows exactly what fails the gate. For each `[rules.thresholds.file]` limit the
-/// gate value is the authoritative `warning`; a metric's own `info` (from a
-/// `[metrics.<key>]` spec) is kept only when it sits strictly below the gate,
-/// otherwise it is meaningless and collapses to the gate (one effective tier).
-fn gate_thresholds(
-    lang_cfg: &config::model::LangConfig,
-) -> BTreeMap<String, archsage_plugin_api::level::Thresholds> {
-    lang_cfg
-        .rules
-        .thresholds
-        .file
-        .limits
-        .iter()
-        .map(|(key, &warning)| {
-            let declared_info = lang_cfg.metrics.get(key).and_then(|d| d.info);
-            let info = match declared_info {
-                Some(i) if i < warning => i,
-                Some(i) => {
-                    logger::summary(&format!(
-                        "⚠ `[metrics.{key}]` info ({i}) ≥ gate threshold ({warning}); \
-                         dropping the info tier for `{key}` (the gate wins)",
-                    ));
-                    warning
-                }
-                None => warning,
-            };
-            (
-                key.clone(),
-                archsage_plugin_api::level::Thresholds { info, warning },
-            )
-        })
-        .collect()
 }
 
 #[cfg(test)]
