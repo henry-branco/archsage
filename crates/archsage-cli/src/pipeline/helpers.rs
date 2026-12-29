@@ -2,21 +2,78 @@
 //! file-level aggregate cyclomatic stays under the project's own gate. These are
 //! behaviour-preserving moves — verbatim from `pipeline.rs`, no logic changes.
 
+use crate::{config, logger};
 use archsage_graph::level_graph::LevelGraph;
 use std::collections::{BTreeMap, HashSet};
 
-/// The set of edge kinds that carry information flow at this level (read from
-/// `EdgeKindSpec.flow`). Cycles and coupling count only these.
-pub(super) fn flow_kinds(level: Option<&archsage_plugin_api::level::Level>) -> HashSet<String> {
-    match level {
-        Some(l) => l
-            .edge_kinds
-            .iter()
-            .filter(|(_, spec)| spec.flow)
-            .map(|(k, _)| k.clone())
-            .collect(),
-        None => HashSet::new(),
+/// Marks an error as coming from one language's analyzer (its toolchain, its
+/// sources), as opposed to a configuration error, which always stops the run.
+#[derive(Debug)]
+pub(super) struct AnalyzerFailed(pub(super) String);
+
+impl std::fmt::Display for AnalyzerFailed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "plugin '{}' failed", self.0)
     }
+}
+
+/// The advisory `info`/`warning` tiers overlaid onto the metric specs (scorecard,
+/// viewer badges, prompt targeting), derived from the `check` gate so the report
+/// shows exactly what fails the gate. For each `[rules.thresholds.file]` limit the
+/// gate value is the authoritative `warning`; a metric's own `info` (from a
+/// `[metrics.<key>]` spec) is kept only when it sits strictly below the gate,
+/// otherwise it is meaningless and collapses to the gate (one effective tier).
+pub(super) fn gate_thresholds(
+    lang_cfg: &config::model::LangConfig,
+) -> BTreeMap<String, archsage_plugin_api::level::Thresholds> {
+    lang_cfg
+        .rules
+        .thresholds
+        .file
+        .limits
+        .iter()
+        .map(|(key, &warning)| {
+            let declared_info = lang_cfg.metrics.get(key).and_then(|d| d.info);
+            let info = match declared_info {
+                Some(i) if i < warning => i,
+                Some(i) => {
+                    logger::summary(&format!(
+                        "⚠ `[metrics.{key}]` info ({i}) ≥ gate threshold ({warning}); \
+                         dropping the info tier for `{key}` (the gate wins)",
+                    ));
+                    warning
+                }
+                None => warning,
+            };
+            (
+                key.clone(),
+                archsage_plugin_api::level::Thresholds { info, warning },
+            )
+        })
+        .collect()
+}
+
+/// The set of edge kinds that carry information flow at this level (read from
+/// `EdgeKindSpec.flow`). Coupling counts only these.
+pub(super) fn flow_kinds(level: Option<&archsage_plugin_api::level::Level>) -> HashSet<String> {
+    kinds_where(level, |spec| spec.flow)
+}
+
+/// The flow kinds that can close a cycle: all but those marked `cycles = false`.
+pub(super) fn cycle_kinds(level: Option<&archsage_plugin_api::level::Level>) -> HashSet<String> {
+    kinds_where(level, |spec| spec.flow && spec.cycles)
+}
+
+fn kinds_where(
+    level: Option<&archsage_plugin_api::level::Level>,
+    keep: impl Fn(&archsage_plugin_api::level::EdgeKindSpec) -> bool,
+) -> HashSet<String> {
+    level
+        .into_iter()
+        .flat_map(|l| &l.edge_kinds)
+        .filter(|(_, spec)| keep(spec))
+        .map(|(k, _)| k.clone())
+        .collect()
 }
 
 /// A node's numeric attributes as `f64` (the inputs an aggregate reduces over).

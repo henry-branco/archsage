@@ -716,6 +716,9 @@ default markers are:
 - `pyproject.toml` / `setup.py` / `setup.cfg` → `python`
 - `package.json` / `tsconfig.json` → `javascript`
 
+`python` has marker files, but does not need one: when nothing except `markdown` is
+detected, a project with `.py` files is analyzed as Python.
+
 `c` / `cpp` / `csharp` / `markdown` have no marker file — they are detected by the
 **presence of a source file** with one of their extensions. That file walk honours
 `[ignore] tests` (and `.gitignore` / hidden rules), so detection sees the same files

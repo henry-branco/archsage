@@ -268,12 +268,12 @@ fn string_list_reads_data_lists_verbatim() {
     let py = load(include_str!("../languages/python/config.toml"));
     assert_eq!(string_list(&py, "extensions"), ["py"]);
     assert_eq!(
-        string_list(&py, "detect_markers"),
+        string_list(&py, "project_markers"),
         ["pyproject.toml", "setup.py", "setup.cfg"]
     );
     assert_eq!(
         string_list(&py, "skip_dirs"),
-        ["venv", "__pycache__", "node_modules"]
+        ["venv", "__pycache__", "node_modules", "site-packages"]
     );
 
     let rust = load(include_str!("../languages/rust/config.toml"));

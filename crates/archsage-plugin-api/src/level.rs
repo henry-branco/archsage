@@ -18,11 +18,21 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EdgeKindSpec {
     pub flow: bool,
+    /// Whether a flow edge of this kind can close a cycle. `false` for a dependency
+    /// that does not exist at runtime (a type-only import): it still counts as
+    /// coupling. Read during analysis only, so it stays out of the snapshot.
+    #[serde(default = "yes", skip_serializing)]
+    pub cycles: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     /// Long human description (used as a UI tooltip).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+}
+
+/// `serde(default)` helper for [`EdgeKindSpec::cycles`].
+fn yes() -> bool {
+    true
 }
 
 /// A named group of attributes (UI section). Keyed by group name in

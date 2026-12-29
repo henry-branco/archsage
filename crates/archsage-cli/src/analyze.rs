@@ -86,6 +86,7 @@ fn analyze_from_snapshot(
         violations,
         rules_by_lang,
         output: cfg.output,
+        failures: Vec::new(),
     })
 }
 

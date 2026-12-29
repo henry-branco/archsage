@@ -24,9 +24,15 @@ pub fn ignore_from(input: &PluginInput) -> IgnoreCfg {
     }
 }
 
+/// A Python virtual environment, whatever its name. It holds installed libraries,
+/// in several languages, and never project code.
+fn is_virtualenv(dir: &Path) -> bool {
+    dir.join("pyvenv.cfg").is_file()
+}
+
 /// Collect every file under `root` for which `keep_file` returns true (typically
-/// an extension check), pruning any directory whose name is in `skip_dirs` and
-/// honouring `ignore` (gitignore / `.ignore` / hidden files).
+/// an extension check), pruning virtual environments and any directory whose name is
+/// in `skip_dirs`, and honouring `ignore` (gitignore / `.ignore` / hidden files).
 ///
 /// The walk is scoped to `root`: ignore files in directories ABOVE it are never
 /// consulted (`parents(false)`), so an enclosing repository's rules never leak
@@ -51,10 +57,10 @@ pub fn collect(
         .git_exclude(ignore.gitignore)
         .filter_entry(move |entry| {
             // Prune a skip-dir directory (and its whole subtree).
-            if entry.file_type().is_some_and(|t| t.is_dir())
-                && let Some(name) = entry.file_name().to_str()
-            {
-                return !skip.iter().any(|d| d == name);
+            if entry.file_type().is_some_and(|t| t.is_dir()) {
+                let named = |n: &str| skip.iter().any(|d| d == n);
+                return !entry.file_name().to_str().is_some_and(named)
+                    && !(entry.depth() > 0 && is_virtualenv(entry.path()));
             }
             true
         });

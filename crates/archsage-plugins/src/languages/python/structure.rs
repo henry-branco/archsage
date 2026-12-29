@@ -34,6 +34,11 @@ struct StructureKinds {
     import_from_statement: String,
     dotted_name: String,
     aliased_import: String,
+    if_statement: String,
+    else_clause: String,
+    not_operator: String,
+    /// The name whose `if` guards type-only imports (`TYPE_CHECKING`).
+    type_checking: String,
     /// Source-file extensions the walk collects (`["py"]`).
     extensions: Vec<String>,
     /// Directory names pruned by exact match during the walk (the leading-`.`
@@ -58,6 +63,9 @@ struct StructureKinds {
     /// tree-sitter field names the import walk navigates (`[fields]`).
     field_name: String,
     field_module_name: String,
+    field_condition: String,
+    field_consequence: String,
+    field_argument: String,
     /// Visibility output strings (`[visibility]`): `public` inherited from
     /// `defaults.toml`, `restricted` / `private` from `python/config.toml`.
     vis_public: String,
@@ -80,6 +88,10 @@ static KINDS: LazyLock<StructureKinds> = LazyLock::new(|| {
         import_from_statement: get("import_from_statement"),
         dotted_name: get("dotted_name"),
         aliased_import: get("aliased_import"),
+        if_statement: get("if_statement"),
+        else_clause: get("else_clause"),
+        not_operator: get("not_operator"),
+        type_checking: get("type_checking"),
         extensions,
         skip_dirs: crate::config::string_list(&cfg, "skip_dirs"),
         test_dirs: crate::config::string_list(&cfg, "test_dirs"),
@@ -93,30 +105,35 @@ static KINDS: LazyLock<StructureKinds> = LazyLock::new(|| {
         dot_exts,
         field_name: field("name"),
         field_module_name: field("module_name"),
+        field_condition: field("condition"),
+        field_consequence: field("consequence"),
+        field_argument: field("argument"),
         vis_public: vis_get("public"),
         vis_restricted: vis_get("restricted"),
         vis_private: vis_get("private"),
     }
 });
 
-/// The `uses` edge-kind identifier the structure builder tags `uses` edges with,
-/// resolved via `config::edge_kind_id` against the merged `[edge_kinds]` (the same
+/// The edge kind of an import: `uses`, or `type_only` for one made only for type
+/// checkers. Resolved via `config::edge_kind_id` against the merged `[edge_kinds]` (the same
 /// table `mod.rs::levels()` publishes), so the tagged `kind` and the level
-/// descriptor can never drift. Mirrors `rust/collapse.rs`'s pattern: the `"uses"`
-/// lookup key is the variant slot, validated against the published vocabulary.
-fn uses_edge_kind() -> &'static str {
-    static USES: LazyLock<()> = LazyLock::new(|| {
+/// descriptor can never drift. Mirrors `rust/collapse.rs`'s pattern: the lookup key
+/// is the variant slot, validated against the published vocabulary.
+fn import_edge_kind(type_only: bool) -> &'static str {
+    static KNOWN: LazyLock<()> = LazyLock::new(|| {
         let cfg = crate::config::load(include_str!("config.toml"));
-        crate::config::edge_kind_id(&cfg, "uses")
-            .unwrap_or_else(|| panic!("python/config.toml [edge_kinds] is missing `uses`"));
+        for key in ["uses", "type_only"] {
+            crate::config::edge_kind_id(&cfg, key)
+                .unwrap_or_else(|| panic!("python/config.toml [edge_kinds] is missing `{key}`"));
+        }
     });
-    LazyLock::force(&USES);
-    "uses"
+    LazyLock::force(&KNOWN);
+    if type_only { "type_only" } else { "uses" }
 }
 
 /// A node-attribute key, validated against `[node_attributes]` (inherited from
 /// `defaults.toml`) so an inserted attr can never use an undeclared key. Mirrors
-/// `uses_edge_kind`.
+/// `import_edge_kind`.
 fn attr_key(key: &'static str) -> &'static str {
     static CFG: LazyLock<toml::Table> =
         LazyLock::new(|| crate::config::load(include_str!("config.toml")));
@@ -179,6 +196,15 @@ pub(super) fn analyze(
 // File discovery
 // ---------------------------------------------------------------------------
 
+/// Whether there is anything to analyze, for a project without a marker file.
+pub(super) fn has_sources(
+    workspace: &Path,
+    ignore_tests: bool,
+    ignore: &crate::config::IgnoreCfg,
+) -> bool {
+    !collect_py_files(workspace, ignore_tests, ignore).is_empty()
+}
+
 fn collect_py_files(
     workspace: &Path,
     ignore_tests: bool,
@@ -210,6 +236,7 @@ struct ExtractedImport {
     base: String,       // "parser.shops.amazon" or ".." or ".utils"
     names: Vec<String>, // imported names; empty for plain `import X`
     line: u32,          // 1-based line of the import statement
+    type_only: bool,    // under `if TYPE_CHECKING:`
 }
 
 fn parse_and_add(
@@ -259,6 +286,7 @@ fn parse_and_add(
 
     // Walk tree for imports only.
     let imports = extract_imports(&tree.root_node(), &source);
+    let first_edge = edges.len();
 
     for imp in &imports {
         let targets = resolve_import(&imp.base, &imp.names, abs_path, mod_path, module_index);
@@ -273,7 +301,7 @@ fn parse_and_add(
                 edges.push(Edge {
                     source: file_id.clone(),
                     target: target_id,
-                    kind: uses_edge_kind().into(),
+                    kind: import_edge_kind(imp.type_only).into(),
                     line: Some(imp.line),
                     attrs: BTreeMap::new(),
                 });
@@ -281,10 +309,18 @@ fn parse_and_add(
         }
     }
 
+    // A file imported both ways is a runtime dependency: drop the type-only edge.
+    let mut own = edges.split_off(first_edge);
+    let is_runtime = |e: &Edge| e.kind == import_edge_kind(false);
+    let runtime = own.iter().filter(|e| is_runtime(e));
+    let runtime: HashSet<String> = runtime.map(|e| e.target.clone()).collect();
+    own.retain(|e| is_runtime(e) || !runtime.contains(&e.target));
+    edges.append(&mut own);
+
     Ok(())
 }
 
-/// Emit a `uses` edge from `file_id` to the external node for an unresolved
+/// Emit an import edge from `file_id` to the external node for an unresolved
 /// import, materialising the (deduplicated) External node on first sight. A
 /// no-op for relative imports, which are never external libraries.
 fn add_external_edge(
@@ -312,7 +348,7 @@ fn add_external_edge(
     edges.push(Edge {
         source: file_id.to_string(),
         target: ext_id,
-        kind: uses_edge_kind().into(),
+        kind: import_edge_kind(imp.type_only).into(),
         line: Some(imp.line),
         attrs: BTreeMap::new(),
     });
@@ -333,29 +369,62 @@ fn external_top_level(base: &str) -> Option<String> {
 
 fn extract_imports(root: &tree_sitter::Node, source: &[u8]) -> Vec<ExtractedImport> {
     let mut imports = Vec::new();
-    visit_imports(root, source, &mut imports);
+    visit_imports(root, source, false, &mut imports);
     imports
 }
 
 fn visit_imports<'t>(
     node: &tree_sitter::Node<'t>,
     source: &[u8],
+    type_only: bool,
     imports: &mut Vec<ExtractedImport>,
 ) {
     let mut cursor = node.walk();
     let children: Vec<tree_sitter::Node<'t>> = node.children(&mut cursor).collect();
+    let guard = type_checking_guard(node, source);
 
     for child in &children {
         let kind = child.kind();
+        let type_only = type_only || guard.is_some_and(|g| g == child.id());
         if kind == KINDS.import_statement {
             // import a.b.c  OR  import a, b
-            handle_import_statement(child, source, imports);
+            handle_import_statement(child, source, type_only, imports);
         } else if kind == KINDS.import_from_statement {
-            handle_import_from_statement(child, source, imports);
+            handle_import_from_statement(child, source, type_only, imports);
         } else {
-            visit_imports(child, source, imports);
+            visit_imports(child, source, type_only, imports);
         }
     }
+}
+
+/// The branch of an `if` that only type checkers take, as a node id: the body of
+/// `if TYPE_CHECKING:`, or the `else` of `if not TYPE_CHECKING:`. A condition that
+/// combines the name with anything else may hold at runtime, so it is no guard.
+fn type_checking_guard(node: &tree_sitter::Node, source: &[u8]) -> Option<usize> {
+    if node.kind() != KINDS.if_statement {
+        return None;
+    }
+    let names_it = |n: &tree_sitter::Node| {
+        n.utf8_text(source).is_ok_and(|t| {
+            let last = t.rsplit('.').next().unwrap_or(t);
+            last == KINDS.type_checking && t.split('.').all(|p| !p.contains(char::is_whitespace))
+        })
+    };
+    let condition = node.child_by_field_name(&KINDS.field_condition)?;
+    if names_it(&condition) {
+        return node
+            .child_by_field_name(&KINDS.field_consequence)
+            .map(|n| n.id());
+    }
+    let negated = condition.kind() == KINDS.not_operator
+        && condition
+            .child_by_field_name(&KINDS.field_argument)
+            .is_some_and(|n| names_it(&n));
+    let mut cursor = node.walk();
+    let otherwise = node
+        .children(&mut cursor)
+        .find(|c| negated && c.kind() == KINDS.else_clause);
+    otherwise.map(|n| n.id())
 }
 
 /// Collect every dotted name from a plain `import a.b.c` / `import a, b`
@@ -363,6 +432,7 @@ fn visit_imports<'t>(
 fn handle_import_statement(
     stmt: &tree_sitter::Node,
     source: &[u8],
+    type_only: bool,
     imports: &mut Vec<ExtractedImport>,
 ) {
     let line = stmt.start_position().row as u32 + 1;
@@ -380,6 +450,7 @@ fn handle_import_statement(
                 base: t.to_string(),
                 names: vec![],
                 line,
+                type_only,
             });
         }
     }
@@ -390,6 +461,7 @@ fn handle_import_statement(
 fn handle_import_from_statement(
     stmt: &tree_sitter::Node,
     source: &[u8],
+    type_only: bool,
     imports: &mut Vec<ExtractedImport>,
 ) {
     let base = stmt
@@ -419,7 +491,12 @@ fn handle_import_from_statement(
 
     if !base.is_empty() {
         let line = stmt.start_position().row as u32 + 1;
-        imports.push(ExtractedImport { base, names, line });
+        imports.push(ExtractedImport {
+            base,
+            names,
+            line,
+            type_only,
+        });
     }
 }
 

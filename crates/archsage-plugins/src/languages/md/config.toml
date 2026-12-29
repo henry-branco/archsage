@@ -11,6 +11,8 @@
 doc_lang = "md"
 
 extensions = ["md", "markdown"]
+# Documents, not code: finding only Markdown does not settle which languages a project uses.
+prose = true
 skip_dirs = ["node_modules", "target", "vendor"]
 # Short aliases accepted anywhere a language is named. Unique across languages.
 aliases = ["markdown"]

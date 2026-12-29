@@ -7,6 +7,26 @@
 - ArchSage has a logo, shown in the README and in the HTML report (header and
   browser tab). The files are in [`assets/logo/`](./assets/logo/).
 
+### Changed
+
+- **Python:** imports under `if TYPE_CHECKING:` are type-only dependencies. They count
+  as coupling, but no longer as cycles, since they do not run
+  ([#13](https://github.com/henry-branco/archsage/issues/13)). Projects that use them
+  can show far fewer cycles: Home Assistant goes from 195 groups to 14.
+- `report` goes on when one language of several fails, and names it. `check` still
+  fails ([#16](https://github.com/henry-branco/archsage/issues/16)).
+
+### Fixed
+
+- **Python:** projects without `pyproject.toml`, `setup.py` or `setup.cfg` gave an empty
+  report. `requirements.txt`, `Pipfile`, `uv.lock`, `poetry.lock` and `manage.py` are
+  recognized, and so is a folder with only `.py` files
+  ([#10](https://github.com/henry-branco/archsage/issues/10)).
+- Virtual environments are skipped whatever their name, in every language that scans
+  folders ([#11](https://github.com/henry-branco/archsage/issues/11)).
+- **Python:** a script importing a file next to it was shown as depending on an external
+  package ([#12](https://github.com/henry-branco/archsage/issues/12)).
+
 ## 0.1.1
 
 ### Fixed
