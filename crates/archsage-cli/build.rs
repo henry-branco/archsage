@@ -38,7 +38,7 @@ fn main() {
             println!(
                 "cargo:warning=plugins/ corpus not found at ./plugins or ../../plugins \
                  — embedding an empty corpus; `--doc` will report \"not embedded\". Published \
-                 builds carry a package-local copy (see crates-io.yml); workspace builds use the \
+                 builds carry a package-local copy (see contrib/prepare-crates.sh); workspace builds use the \
                  repo-root tree."
             );
         }

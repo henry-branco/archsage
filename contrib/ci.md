@@ -50,5 +50,6 @@ cargo audit
 ## Other workflows
 
 `codeql.yml` runs code scanning on pushes to `main`, pull requests and weekly.
-`pages.yml` publishes the report to GitHub Pages and is manual. The release
-workflows are off: see `.github/release-workflows/README.md`.
+`pages.yml` publishes the report to GitHub Pages and is manual. `crates-io.yml`
+and `pypi.yml` publish a release, only when started by hand from `main`. The other
+release workflows are off: see `.github/release-workflows/README.md`.

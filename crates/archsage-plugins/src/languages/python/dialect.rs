@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0 AND Apache-2.0
+// Contains code derived from rust-code-analysis
+// (https://github.com/mozilla/rust-code-analysis), licensed under the Mozilla
+// Public License 2.0. See THIRD-PARTY-NOTICES.md.
+
 //! Python [`Dialect`] for the generic metric engine.
 //!
 //! The walk logic lives in `crate::engine`; this is the thin Python-specific

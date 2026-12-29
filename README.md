@@ -76,7 +76,7 @@ Two commands: `check` (linter — exits non-zero on violations; with `--baseline
 `archsage report` writes a single self-contained HTML file with:
 
 - An interactive file dependency graph; third-party libraries appear as depth-1 external nodes in a distinct amber colour with dashed edges.
-- Dagre-laid-out graph with pan/zoom and live filtering.
+- Graphviz-laid-out graph with pan/zoom and live filtering.
 - Sortable table per metric; click a node to open its neighbourhood.
 - "Prompt generator" panel that copies a ready-to-paste prompt (one for each principle: ADP, SRP, OCP, LSP, ISP, DIP, DRY, KISS, LoD, MISU, CoI, YAGNI; plus *Reduce Complexity*, *Split Components*) — feed the prompt + the selected nodes to your AI agent.
 
@@ -132,6 +132,7 @@ One command on any Rust project — you'll have an interactive structural map an
 ## License
 
 [Apache-2.0](./LICENSE). Original work copyright (c) 2026 Roman Fedorov; see
-[NOTICE](./NOTICE). "code-ranker" is a trademark of Roman Fedorov, used here only
+[NOTICE](./NOTICE). Parts derive from or embed work under MPL-2.0, EPL-2.0 and MIT;
+[THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) lists them. "code-ranker" is a trademark of Roman Fedorov, used here only
 to name the project ArchSage derives from ([TRADEMARK.md](./TRADEMARK.md) is the
 original project's policy).

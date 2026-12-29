@@ -729,7 +729,7 @@ is dropped with a `produced no nodes` warning.
 **Invariant: one file ↔ exactly one language.** The active plugins' file sets are
 disjoint.
 
-Since 5.0.4, **auto-detect finding no language is not an error**: when no plugin's
+**Auto-detect finding no language is not an error**: when no plugin's
 `detect()` matches and no language was pinned via `--plugins`/config, `report`/`check`
 treat the directory as nothing to analyze rather than failing. Both exit `0`; `report`
 writes an empty snapshot (`languages: {}`, `plugins: []`); `check` reports zero

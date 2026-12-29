@@ -972,7 +972,7 @@ Two active plugins that claim the same extension is a startup error (before
 analysis), e.g. "extension `.h` is claimed by both `c` and `cpp` — adjust
 `extensions`/`plugins`".
 
-**Since 5.0.4, zero languages auto-detected is not an error.** When auto-detect
+**Zero languages auto-detected is not an error.** When auto-detect
 matches no plugin and none was pinned via `--plugins`/config, `resolve_plugins`
 returns an empty list instead of erroring (logging an explanatory stderr notice),
 and `analyze_directory` turns that into a successful no-op: `report` writes an
@@ -1021,7 +1021,7 @@ computed cycles/stats:
   "workspace":      "/Users/alice/projects/archsage",
   "target":         "/Users/alice/projects/axum-api",
   "plugins":        ["rust"],
-  "versions": { "archsage": "5.0.4", "rustc": "1.78.0" },
+  "versions": { "archsage": "0.1.0", "rustc": "1.78.0" },
   "roots": {
     "registry": "/Users/alice/.cargo/registry/src/index.crates.io-abc123",
     "target":   "/Users/alice/projects/axum-api"

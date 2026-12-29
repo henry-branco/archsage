@@ -1,10 +1,11 @@
-# Release workflows (off)
+# Release workflows that are off
 
-GitHub only runs workflows in `.github/workflows/`, so nothing here runs. These
-came from code-ranker and publish to crates.io, PyPI, npm, Docker Hub and GHCR.
+GitHub only runs workflows in `.github/workflows/`, so nothing here runs. crates.io
+and PyPI have their own manual workflows there. What remains came from code-ranker:
 
-Before moving one back:
+- `release.yml` builds binaries for a GitHub Release and publishes to npm.
+- `docker.yml` publishes to Docker Hub and GHCR, from that release's binaries.
+- `publish.yml` and `verify.yml` dispatch and check all of them together.
 
-1. Own the package name on that registry.
-2. Prefer Trusted Publishing (OIDC) to the long-lived tokens these files expect.
-3. Move `verify.yml` too: `publish.yml` checks that it passed.
+Before moving one back, own the package name and prefer Trusted Publishing (OIDC)
+to the long-lived tokens these files expect.

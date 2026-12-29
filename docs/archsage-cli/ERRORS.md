@@ -50,7 +50,7 @@ id. `archsage` analyzes every relevant language in one run, so a project with
 several languages is **normal** and never an error; resolution fails only in these
 cases.
 
-**Not** one of these cases, since 5.0.4: auto-detect matching **no** language at
+**Not** one of these cases: auto-detect matching **no** language at
 all, with nothing pinned via `--plugins`/config. That is a graceful no-op —
 `report`/`check` exit `0` (an empty snapshot / zero violations) with an
 informational stderr notice — not a resolution failure. See [CLI.md § Plugin

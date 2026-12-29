@@ -3,13 +3,14 @@ name = "archsage-plugins"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# The metric engine derives from rust-code-analysis (MPL-2.0).
+license = "Apache-2.0 AND MPL-2.0"
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 description = "ArchSage language plugins (Rust, Python, JavaScript, TypeScript) and the shared ECMAScript engine, merged into one crate with a per-language module layout."
-# The e2e fixture projects ship under src/<lang>/tests/sample but are not part of the published crate.
-exclude = ["src/rust/tests/sample", "src/python/tests/sample", "src/javascript/tests/sample", "src/typescript/tests/sample"]
+# The e2e fixture projects ship under src/languages/<lang>/tests/sample but are not part of the published crate.
+exclude = ["src/languages/*/tests/sample"]
 
 [dependencies]
 archsage-plugin-api = { workspace = true }
