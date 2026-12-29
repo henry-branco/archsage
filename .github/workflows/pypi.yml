@@ -9,6 +9,10 @@ on:
         description: 'Version to publish; must match Cargo.toml (e.g. 0.1.0)'
         required: true
         type: string
+      macos:
+        description: 'Build the macOS wheel. Turn off when GitHub has no macOS runners; run again later to add it to the same version'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -32,11 +36,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform:
-          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
-          - { runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
-          - { runner: macos-latest, target: aarch64-apple-darwin }
-          - { runner: windows-latest, target: x86_64-pc-windows-msvc }
+        platform: >-
+          ${{ fromJSON(inputs.macos
+          && '[{"runner":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"runner":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"},{"runner":"windows-latest","target":"x86_64-pc-windows-msvc"},{"runner":"macos-latest","target":"aarch64-apple-darwin"}]'
+          || '[{"runner":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"runner":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"},{"runner":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
