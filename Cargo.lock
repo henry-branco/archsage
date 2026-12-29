@@ -95,7 +95,7 @@ checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 
 [[package]]
 name = "archsage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "archsage-graph",
@@ -113,7 +113,7 @@ dependencies = [
 
 [[package]]
 name = "archsage-graph"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "archsage-plugin-api",
  "cel",
@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "archsage-plugin-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "archsage-plugins"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "archsage-graph",
@@ -163,7 +163,7 @@ dependencies = [
 
 [[package]]
 name = "archsage-viewer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "archsage-graph",
