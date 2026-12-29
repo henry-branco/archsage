@@ -289,8 +289,8 @@ the lower (no merge), highest wins:
 3. **`--plugins <a,b,...>`** on the command line (highest) → that list verbatim.
 
 A language whose graph comes out empty is dropped. If **zero** languages are
-auto-detected and none is configured, the analyzing command is a **no-op success**
-(since 5.0.4): it exits 0 and writes an empty snapshot (`languages: {}`), logging a
+auto-detected and none is configured, the analyzing command is a **no-op success**:
+it exits 0 and writes an empty snapshot (`languages: {}`), logging a
 notice to stderr — a repository with no supported language is "nothing to analyze",
 not an error. If a language **is** pinned (`[plugins].enabled` / `--plugins`) but
 every active plugin produces an empty graph, that remains a hard error naming the

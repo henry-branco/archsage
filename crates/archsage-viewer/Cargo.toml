@@ -3,7 +3,8 @@ name = "archsage-viewer"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# Embeds Graphviz (EPL-2.0) and MIT-licensed JavaScript; see THIRD-PARTY-NOTICES.md.
+license = "Apache-2.0 AND EPL-2.0 AND MIT"
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true

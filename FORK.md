@@ -11,6 +11,9 @@ The original [LICENSE](./LICENSE), copyright, NOTICE text and
   trademark policy requires of a modified version.
 - **Release and hosted-service workflows are off.** See
   [.github/release-workflows](./.github/release-workflows/README.md).
+- **Third-party credits.** The parts derived from rust-code-analysis (MPL-2.0) and
+  the libraries embedded in the HTML report are now identified and licensed as such.
+- **Version restarts at 0.1.0.** The config and snapshot formats keep version 5.0.
 - **No CLA.** Contributions are accepted under Apache-2.0 itself.
 - **Security:** snapshot-derived text is escaped in the HTML report (upstream's
   own pending fix), and vulnerable dependencies are updated.

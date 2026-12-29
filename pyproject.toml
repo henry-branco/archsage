@@ -8,8 +8,8 @@ dynamic = ["version"]   # source of truth: Cargo.toml workspace.package.version 
 description = "Polyglot structural-analysis platform: extract dependency graphs, visualize coupling, track architectural drift."
 readme = "README.md"
 requires-python = ">=3.8"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+license = "Apache-2.0 AND MPL-2.0 AND EPL-2.0 AND MIT"
+license-files = ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md", "LICENSES/*"]
 authors = [{ name = "Roman Fedorov" }]
 maintainers = [{ name = "Henrique Branco" }]
 keywords = ["dependency-graph", "coupling", "refactoring", "code-quality", "static-analysis"]
@@ -17,7 +17,6 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: MacOS",
   "Operating System :: POSIX :: Linux",
   "Operating System :: Microsoft :: Windows",
@@ -34,3 +33,5 @@ Issues = "https://github.com/henry-branco/archsage/issues"
 bindings = "bin"
 manifest-path = "crates/archsage-cli/Cargo.toml"
 strip = true
+# build.rs embeds the doc corpus from the repository root.
+include = [{ path = "plugins/**/*.md", format = "sdist" }]

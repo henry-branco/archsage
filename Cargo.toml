@@ -3,7 +3,7 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
-version = "5.0.4"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
@@ -12,10 +12,10 @@ keywords = ["dependency-graph", "coupling", "refactoring", "code-quality", "stat
 categories = ["development-tools", "command-line-utilities"]
 
 [workspace.dependencies]
-archsage-graph = { path = "crates/archsage-graph", version = "5.0.4" }
-archsage-plugin-api = { path = "crates/archsage-plugin-api", version = "5.0.4" }
-archsage-plugins = { path = "crates/archsage-plugins", version = "5.0.4" }
-archsage-viewer = { path = "crates/archsage-viewer", version = "5.0.4" }
+archsage-graph = { path = "crates/archsage-graph", version = "0.1.0" }
+archsage-plugin-api = { path = "crates/archsage-plugin-api", version = "0.1.0" }
+archsage-plugins = { path = "crates/archsage-plugins", version = "0.1.0" }
+archsage-viewer = { path = "crates/archsage-viewer", version = "0.1.0" }
 
 anyhow = "1.0"
 cel = "0.13"
