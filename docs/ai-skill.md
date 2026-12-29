@@ -6,12 +6,12 @@ copy-paste recipes (one command per scenario): [USE-CASES.md](archsage-cli/USE-C
 
 ## Install
 
-If an `archsage` command errors with "command not found", install it from source
-(needs a Rust toolchain). It is not on crates.io, npm or PyPI yet, so do not
-install a package of that name from there:
+If an `archsage` command errors with "command not found", install it with the
+toolchain the project already uses (it is not on npm):
 
 ```sh
-cargo install --git https://github.com/henry-branco/archsage archsage
+cargo install archsage     # Rust toolchain on PATH
+pip install archsage       # Python (pip / uv / pipx)
 ```
 
 Full guide: [installation.md](installation.md).

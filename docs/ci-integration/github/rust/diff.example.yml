@@ -45,7 +45,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install archsage
-        run: cargo install --git https://github.com/henry-branco/archsage archsage --locked
+        run: cargo install archsage --locked
 
       - name: Analyze -> JSON snapshot
         # Inject clean git metadata mapped from Actions variables: a detached CI

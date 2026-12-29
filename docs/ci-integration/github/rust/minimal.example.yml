@@ -39,7 +39,7 @@ jobs:
 
       # Install archsage (skip if it's baked into your runner/image).
       - name: Install archsage
-        run: cargo install --git https://github.com/henry-branco/archsage archsage --locked
+        run: cargo install archsage --locked
 
       - name: Analyze
         # Inject clean git metadata into the snapshot. Actions mangles the raw
@@ -82,6 +82,6 @@ jobs:
 #    steps:
 #      - uses: actions/checkout@v4
 #      - uses: Swatinem/rust-cache@v2
-#      - run: cargo install --git https://github.com/henry-branco/archsage archsage --locked
+#      - run: cargo install archsage --locked
 #      - run: archsage check .          # add threshold/cycle flags as needed
 # ---------------------------------------------------------------------------

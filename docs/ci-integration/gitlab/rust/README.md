@@ -28,9 +28,9 @@ adjust the `image`.
 fits your setup:
 
 - **Bake it into your CI image** (recommended for repeated runs) — add
-  `RUN cargo install --git https://github.com/henry-branco/archsage archsage --locked` to your Dockerfile, or copy a prebuilt
+  `RUN cargo install archsage --locked` to your Dockerfile, or copy a prebuilt
   binary from a GitHub Release into the image.
-- **Install it per-job** — add `cargo install --git https://github.com/henry-branco/archsage archsage --locked` to a
+- **Install it per-job** — add `cargo install archsage --locked` to a
   `before_script`.
 
 `archsage` makes no network calls of its own. The only network access it

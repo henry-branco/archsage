@@ -7,14 +7,14 @@
 # findings show inline on the MR. No baseline / token / API calls.
 #
 # Prerequisite: `archsage` must be on PATH. Either bake it into your CI image
-# (`cargo install --git https://github.com/henry-branco/archsage archsage --locked`, or copy a prebuilt binary), or install it in a
+# (`cargo install archsage --locked`, or copy a prebuilt binary), or install it in a
 # `before_script`.
 # ---------------------------------------------------------------------------
 
 archsage:
   # Use an image that already has the archsage binary. If it doesn't, add:
   #   before_script:
-  #     - cargo install --git https://github.com/henry-branco/archsage archsage --locked
+  #     - cargo install archsage --locked
   #
   # Rust note: the analysis runs `cargo metadata` under the hood, which resolves
   # the full dependency graph. Run this job on the SAME base Rust image (and

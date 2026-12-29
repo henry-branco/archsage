@@ -3,23 +3,23 @@
 **AI-ready architecture analysis for your codebase.**
 
 [![CI](https://github.com/henry-branco/archsage/actions/workflows/ci.yml/badge.svg)](https://github.com/henry-branco/archsage/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/henry-branco/archsage/blob/main/LICENSE)
 
 > ArchSage is an independent fork of
 > [code-ranker](https://github.com/code-ranker-com/code-ranker) by Roman Fedorov,
 > based on version 5.0.4. It is not affiliated with or endorsed by the original
-> project. See [FORK.md](./FORK.md) for what changed.
+> project. See [FORK.md](https://github.com/henry-branco/archsage/blob/main/FORK.md) for what changed.
 
 Structural-analysis tool for **Rust** (production-ready) plus **Python, TypeScript/JavaScript, Go, C, C++, C# and Markdown** (beta) codebases. Built **AI-agent-friendly first** — finds where a project has structural problems and hands an actionable shortlist to a human or an AI agent for the actual refactor.
 
 **👉 Map your codebase's worst structural problems in 30 seconds — [jump to the Rust quick start](#rust-quick-start) and run it on your repo now.**
 
-**Status:** not published to any package registry yet — install from source. The Rust analyzer is production-ready; the other languages are beta, so their output shapes may still change.
+**Status:** 0.1.0 — the Rust analyzer is production-ready; the other languages are beta, so their output shapes may still change.
 
 ## Rust quick start
 
 ```sh
-cargo install --git https://github.com/henry-branco/archsage archsage
+cargo install archsage  # or: pip install archsage
 archsage report .       # make html report in .archsage/ folder
 ```
 
@@ -41,7 +41,7 @@ Then just ask, e.g.:
 - *"Run `archsage docs rust ai` and follow it: find the worst dependency cycle in this project and propose a refactor that breaks it — show me the plan before changing code."*
 - *"Run `archsage docs rust ai` for the playbook, then find the most complex / highest-HK file and analyze how to split it; explain what the split buys for me (lower coupling, smaller blast radius). Take a **before report**, apply the split, take an **after report**, and show me the **HTML diff**."*
 
-The agent drives the CLI itself — `archsage docs <lang> ai` spells out the commands and the loop, so no glue is needed. (Prefer a file in context? The same playbook lives at [docs/ai-skill.md](docs/ai-skill.md).)
+The agent drives the CLI itself — `archsage docs <lang> ai` spells out the commands and the loop, so no glue is needed. (Prefer a file in context? The same playbook lives at [docs/ai-skill.md](https://github.com/henry-branco/archsage/blob/main/docs/ai-skill.md).)
 
 ## What it finds
 
@@ -61,7 +61,7 @@ archsage check . \
   --threshold file.cognitive=25 --threshold file.loc=800
 ```
 
-The linter is the `check` command — exits non-zero on any cycle or threshold violation, e.g. a PR that introduces a new file-level cycle or a file above your LOC limit (`mutual` and `chain` cycle checks are on by default). See [docs/CLI.md](docs/archsage-cli/CLI.md) for all flags.
+The linter is the `check` command — exits non-zero on any cycle or threshold violation, e.g. a PR that introduces a new file-level cycle or a file above your LOC limit (`mutual` and `chain` cycle checks are on by default). See [docs/CLI.md](https://github.com/henry-branco/archsage/blob/main/docs/archsage-cli/CLI.md) for all flags.
 
 **Add it to your pipeline today** — one `archsage check` step stops new cycles and bloat from ever landing.
 
@@ -69,7 +69,7 @@ The linter is the `check` command — exits non-zero on any cycle or threshold v
 
 Written in Rust — fast, memory-safe, single static-ish binary with **no runtime dependencies** (no Python, no Node, no JVM, no shared libs to install). One file on PATH, done.
 
-Two commands: `check` (linter — exits non-zero on violations; with `--baseline`, a relative regression gate) and `report` (snapshot JSON + offline HTML; with `--baseline`, a baseline↔current diff). Both accept a directory **or** an existing `.json`/`.html` snapshot as input — analyze once, then run cheap passes over the snapshot. No daemon, no language server, no plugin host required at runtime. Full reference: [docs/CLI.md](docs/archsage-cli/CLI.md).
+Two commands: `check` (linter — exits non-zero on violations; with `--baseline`, a relative regression gate) and `report` (snapshot JSON + offline HTML; with `--baseline`, a baseline↔current diff). Both accept a directory **or** an existing `.json`/`.html` snapshot as input — analyze once, then run cheap passes over the snapshot. No daemon, no language server, no plugin host required at runtime. Full reference: [docs/CLI.md](https://github.com/henry-branco/archsage/blob/main/docs/archsage-cli/CLI.md).
 
 ## HTML report with dynamic diagrams
 
@@ -84,13 +84,12 @@ No network, no analytics, no telemetry. Open in any browser, share as a file.
 
 ## Install
 
-From source, with a [Rust toolchain](https://rustup.rs) (1.88 or newer):
-
 ```sh
-cargo install --git https://github.com/henry-branco/archsage archsage
+cargo install archsage   # builds with a Rust toolchain, 1.88 or newer
+pip install archsage     # prebuilt for Linux, Apple silicon and Windows x64
 ```
 
-More in [docs/installation.md](docs/installation.md).
+More in [docs/installation.md](https://github.com/henry-branco/archsage/blob/main/docs/installation.md).
 
 ## Quick start
 
@@ -111,28 +110,28 @@ Built-in plugins for all nine supported languages (`rust` uses cargo + syn; Rust
 
 ## Documentation
 
-- [Installation](docs/installation.md) — every install channel with exact commands
-- [CLI](docs/archsage-cli/CLI.md) — commands, flags, and examples
-- [Rule reference](docs/archsage-cli/ERRORS.md) — rule ids grouped by concern (`CYC`/`CPX`/`CPL`/`SIZ`), per-file thresholds (`file`), what each flags, and how to fix it
-- [Config](docs/archsage-cli/config.md) — `archsage.toml` schema
-- [AI agent skill](docs/ai-skill.md) — a short playbook to attach to an AI agent's context (the ADP/HK fix loop)
-- [PRD](docs/PRD.md) — product requirements
-- [DESIGN](docs/DESIGN.md) — technical design
-- [Why structure matters](docs/why-structure-matters.md) — the empirical evidence (studies, books, statistics) behind the signals archsage measures
-- [Principles corpus](plugins/) — Rust / Python / TypeScript principle catalogues used by the prompt generator
+- [Installation](https://github.com/henry-branco/archsage/blob/main/docs/installation.md) — every install channel with exact commands
+- [CLI](https://github.com/henry-branco/archsage/blob/main/docs/archsage-cli/CLI.md) — commands, flags, and examples
+- [Rule reference](https://github.com/henry-branco/archsage/blob/main/docs/archsage-cli/ERRORS.md) — rule ids grouped by concern (`CYC`/`CPX`/`CPL`/`SIZ`), per-file thresholds (`file`), what each flags, and how to fix it
+- [Config](https://github.com/henry-branco/archsage/blob/main/docs/archsage-cli/config.md) — `archsage.toml` schema
+- [AI agent skill](https://github.com/henry-branco/archsage/blob/main/docs/ai-skill.md) — a short playbook to attach to an AI agent's context (the ADP/HK fix loop)
+- [PRD](https://github.com/henry-branco/archsage/blob/main/docs/PRD.md) — product requirements
+- [DESIGN](https://github.com/henry-branco/archsage/blob/main/docs/DESIGN.md) — technical design
+- [Why structure matters](https://github.com/henry-branco/archsage/blob/main/docs/why-structure-matters.md) — the empirical evidence (studies, books, statistics) behind the signals archsage measures
+- [Principles corpus](https://github.com/henry-branco/archsage/blob/main/plugins/) — Rust / Python / TypeScript principle catalogues used by the prompt generator
 
 ## Try it now
 
 ```sh
-cargo install --git https://github.com/henry-branco/archsage archsage && archsage report . && open .archsage/
+cargo install archsage && archsage report . && open .archsage/
 ```
 
 One command on any Rust project — you'll have an interactive structural map and an AI-ready shortlist in seconds. ⭐ the repo if it helps.
 
 ## License
 
-[Apache-2.0](./LICENSE). Original work copyright (c) 2026 Roman Fedorov; see
-[NOTICE](./NOTICE). Parts derive from or embed work under MPL-2.0, EPL-2.0 and MIT;
-[THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) lists them. "code-ranker" is a trademark of Roman Fedorov, used here only
-to name the project ArchSage derives from ([TRADEMARK.md](./TRADEMARK.md) is the
+[Apache-2.0](https://github.com/henry-branco/archsage/blob/main/LICENSE). Original work copyright (c) 2026 Roman Fedorov; see
+[NOTICE](https://github.com/henry-branco/archsage/blob/main/NOTICE). Parts derive from or embed work under MPL-2.0, EPL-2.0 and MIT;
+[THIRD-PARTY-NOTICES.md](https://github.com/henry-branco/archsage/blob/main/THIRD-PARTY-NOTICES.md) lists them. "code-ranker" is a trademark of Roman Fedorov, used here only
+to name the project ArchSage derives from ([TRADEMARK.md](https://github.com/henry-branco/archsage/blob/main/TRADEMARK.md) is the
 original project's policy).
