@@ -17,7 +17,7 @@ use std::sync::LazyLock;
 /// The detection LOGIC stays in Rust; the names it keys on are data. `source_dirs`
 /// are the workspace subfolders `find_source_root` prefers; `module_strip_exts`
 /// are the extensions `file_to_mod_path` strips (order matters — first wins);
-/// `index_file` is the implicit module stem collapsed into its parent dir.
+/// `index_file` is the module stem a directory import resolves to.
 pub(super) struct ModuleLists {
     // Read by `file_to_mod_path` below, the parent `structure` module, and its
     // tests — all within the ECMAScript module, so `pub(super)` throughout.
@@ -43,34 +43,17 @@ pub(super) static MODULE: LazyLock<ModuleLists> = LazyLock::new(|| ModuleLists {
 });
 
 /// Map a workspace file path to its module path: strip the workspace prefix and
-/// the configured module extensions, and collapse a trailing `index` file into
-/// its directory. Returns `None` for a path outside the workspace or one that
-/// collapses to nothing.
+/// the configured module extensions. `dir.js` and `dir/index.js` stay distinct;
+/// [`resolve_import`] tries both. Returns `None` for a path outside the workspace.
 pub(super) fn file_to_mod_path(workspace: &Path, path: &Path) -> Option<String> {
     let rel = path.strip_prefix(workspace).ok()?;
-    let mut parts: Vec<String> = rel
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().into_owned())
-        .collect();
-
-    let last = parts.last_mut()?;
-    for ext in &MODULE.strip_exts {
-        if let Some(stem) = last.strip_suffix(ext.as_str()) {
-            *last = stem.to_string();
-            break;
-        }
-    }
-    if parts
-        .last()
-        .map(|s| *s == MODULE.index_file)
-        .unwrap_or(false)
-    {
-        parts.pop();
-    }
-    if parts.is_empty() {
-        return None;
-    }
-    Some(parts.join("/"))
+    let rel = rel.to_string_lossy().replace('\\', "/");
+    let stem = MODULE
+        .strip_exts
+        .iter()
+        .find_map(|ext| rel.strip_suffix(ext.as_str()))
+        .unwrap_or(&rel);
+    (!stem.is_empty()).then(|| stem.to_string())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -202,6 +185,12 @@ fn require_source(
 // Import resolution
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Whether `spec` is a path relative to the importing file. A bare `.` / `..`
+/// names a directory, exactly like `./` / `../`.
+pub(super) fn is_relative(spec: &str) -> bool {
+    matches!(spec, "." | "..") || spec.starts_with("./") || spec.starts_with("../")
+}
+
 pub(super) fn resolve_import(
     specifier: &str,
     from_file: &Path,
@@ -210,7 +199,7 @@ pub(super) fn resolve_import(
     file_index: &HashMap<String, PathBuf>,
     candidate_exts_order: &[&str],
 ) -> Option<PathBuf> {
-    let base_path: PathBuf = if specifier.starts_with("./") || specifier.starts_with("../") {
+    let base_path: PathBuf = if is_relative(specifier) {
         from_file.parent()?.join(specifier)
     } else {
         let rest = specifier.strip_prefix(MODULE.alias_prefix.as_str())?;
@@ -219,10 +208,19 @@ pub(super) fn resolve_import(
 
     let normalized = normalize_path(&base_path);
 
-    // Build candidate list: bare path with each extension, then index.* with each extension.
     let mut candidates: Vec<PathBuf> = Vec::new();
-    for ext in candidate_exts_order {
-        candidates.push(normalized.with_extension(ext));
+    // `.`, `..` and a trailing slash can only name a directory.
+    if !matches!(specifier.rsplit('/').next(), Some("" | "." | "..")) {
+        let path = normalized.to_string_lossy();
+        // A written-out script extension. The index ignores extensions, so this also
+        // finds `x.ts` for `./x.js`, the form TypeScript requires under ESM. Any other
+        // dotted ending (`user.service`, `data.json`) is part of the name.
+        if MODULE.strip_exts.iter().any(|e| path.ends_with(e.as_str())) {
+            candidates.push(normalized.clone());
+        }
+        for ext in candidate_exts_order {
+            candidates.push(PathBuf::from(format!("{path}.{ext}")));
+        }
     }
     // The implicit module stem (`index`) is DATA (`index_file` in the config),
     // already resolved in `MODULE`; reuse it rather than re-hardcoding "index".

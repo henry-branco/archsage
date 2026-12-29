@@ -4,18 +4,21 @@ use std::fs;
 use tempfile::TempDir;
 
 #[test]
-fn file_to_mod_path_strips_ext_and_collapses_index() {
-    let ws = Path::new("/proj");
+fn file_to_mod_path_strips_ext_and_keeps_index() {
+    let ws = std::path::Path::new("/ws");
+    let map = |p: &str| file_to_mod_path(ws, std::path::Path::new(p));
+    assert_eq!(map("/ws/src/a.ts").as_deref(), Some("src/a"));
     assert_eq!(
-        file_to_mod_path(ws, Path::new("/proj/src/lib/utils.ts")).as_deref(),
-        Some("src/lib/utils")
+        map("/ws/src/a.service.ts").as_deref(),
+        Some("src/a.service")
     );
+    // `pkg/index.ts` and `pkg.ts` are different modules.
     assert_eq!(
-        file_to_mod_path(ws, Path::new("/proj/src/lib/index.ts")).as_deref(),
-        Some("src/lib")
+        map("/ws/src/pkg/index.ts").as_deref(),
+        Some("src/pkg/index")
     );
-    // A bare `index.<ext>` at the workspace root collapses to an empty path → None.
-    assert_eq!(file_to_mod_path(ws, Path::new("/proj/index.ts")), None);
+    assert_eq!(map("/ws/index.ts").as_deref(), Some("index"));
+    assert_eq!(map("/other/a.ts"), None);
 }
 
 #[test]
@@ -402,4 +405,76 @@ fn uses_edge_kind_resolves_against_published_vocab() {
     // The tagged kind is validated against the merged `[edge_kinds]` (inherited
     // `uses` from defaults.toml) — never a bare literal.
     assert_eq!(uses_edge_kind(), "uses");
+}
+
+/// Analyze a JS project whose `src/dir/a.js` holds `a_src` → the workspace-relative
+/// targets of its edges, sorted.
+fn targets_of(a_src: &str, others: &[&str]) -> Vec<String> {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    write_file(root, "src/dir/a.js", a_src);
+    for path in others {
+        write_file(root, path, "export const v = 1;\n");
+    }
+    let mut out: Vec<String> = analyze_js(root, false)
+        .edges
+        .iter()
+        .map(|e| {
+            std::path::Path::new(&e.target)
+                .strip_prefix(root)
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_else(|_| e.target.clone())
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn dotted_file_names_resolve_to_themselves() {
+    let import = "import { v } from \"./user.service\";\n";
+    assert_eq!(
+        targets_of(import, &["src/dir/user.js", "src/dir/user.service.js"]),
+        ["src/dir/user.service.js"]
+    );
+    // Without the real target, the similarly named file must not stand in for it.
+    assert!(targets_of(import, &["src/dir/user.js"]).is_empty());
+}
+
+#[test]
+fn asset_imports_do_not_link_to_same_named_scripts() {
+    let src = "import d from \"./data.json\";\nimport \"./theme.css\";\n";
+    assert!(targets_of(src, &["src/dir/data.js", "src/dir/theme.js"]).is_empty());
+}
+
+#[test]
+fn explicit_script_extension_resolves() {
+    // `./esm.mjs` is not a file here; TypeScript sources name the emitted file.
+    assert_eq!(
+        targets_of(
+            "import \"./b.js\";\nimport \"./user.service.js\";\nimport \"./esm.mjs\";\n",
+            &["src/dir/b.js", "src/dir/user.service.js", "src/dir/esm.js"]
+        ),
+        ["src/dir/b.js", "src/dir/esm.js", "src/dir/user.service.js"]
+    );
+}
+
+#[test]
+fn bare_dot_specifiers_resolve_to_the_directory_index() {
+    // `src/dir.js` sits next to `src/dir/`: `.` still means the directory.
+    let files = ["src/index.js", "src/dir/index.js", "src/dir.js"];
+    for (spec, target) in [
+        (".", "src/dir/index.js"),
+        ("./", "src/dir/index.js"),
+        ("..", "src/index.js"),
+        ("../", "src/index.js"),
+    ] {
+        assert_eq!(
+            targets_of(&format!("import {{ v }} from \"{spec}\";\n"), &files),
+            [target],
+            "{spec}"
+        );
+    }
+    // Unresolvable → dropped like any relative import, never an external library.
+    assert!(targets_of("import { v } from \"..\";\n", &[]).is_empty());
 }
