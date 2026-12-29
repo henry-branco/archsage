@@ -28,6 +28,7 @@ pub(super) struct ModuleLists {
     pub(super) dot_exts: Vec<String>,
     pub(super) source_dirs: Vec<String>,
     pub(super) project_markers: Vec<String>,
+    stdlib: HashSet<String>,
 }
 
 pub(super) static MODULE: LazyLock<ModuleLists> = LazyLock::new(|| {
@@ -43,6 +44,9 @@ pub(super) static MODULE: LazyLock<ModuleLists> = LazyLock::new(|| {
         dot_exts,
         source_dirs: crate::config::string_list(&cfg, "source_dirs"),
         project_markers: crate::config::string_list(&cfg, "detect_markers"),
+        stdlib: crate::config::string_list(&cfg, "stdlib_modules")
+            .into_iter()
+            .collect(),
     }
 });
 
@@ -79,6 +83,9 @@ struct ImportRoot {
     /// Files under this directory see the root directly. For `<project>/src` that
     /// is the whole project, so its sibling `tests/` can import the package.
     scope: PathBuf,
+    /// The workspace, a nested project or a source directory, as opposed to a root
+    /// inferred from where a package sits.
+    declared: bool,
     /// Dotted module path → file, relative to `dir`.
     modules: HashMap<String, PathBuf>,
 }
@@ -88,7 +95,9 @@ struct ImportRoot {
 /// The roots are the workspace itself, each nested project (a directory holding a
 /// `detect_markers` file), the `source_dirs` of either, and the directory above
 /// each top-level regular package. The last kind indexes packages only: the loose
-/// modules next to a package are not importable just because the package is.
+/// modules next to a package are not importable just because the package is. It is
+/// not inferred inside a source directory: there the root is already known, and
+/// `src/acme/json/` without a `src/acme/__init__.py` is still `acme.json`.
 pub(super) struct ModuleIndex {
     /// Deepest directory first, so the root nearest to an importing file wins.
     roots: Vec<ImportRoot>,
@@ -107,16 +116,24 @@ impl ModuleIndex {
     /// sibling project may provide the package (a monorepo) — but only when exactly
     /// one does, and never through a loose top-level module, which would let some
     /// `other/yaml.py` capture everybody's `import yaml`.
+    ///
+    /// A standard library name is only looked up in the declared roots in scope: a
+    /// package elsewhere that happens to be called `json` is not what was meant.
     fn find(&self, file: &Path, candidates: &[String]) -> Vec<PathBuf> {
         let (near, far): (Vec<_>, Vec<_>) =
             self.roots.iter().partition(|r| file.starts_with(&r.scope));
+        let stdlib = candidates.iter().any(|c| is_stdlib(c));
 
         if let Some(hits) = near
             .iter()
+            .filter(|r| r.declared || !stdlib)
             .map(|r| r.lookup(candidates))
             .find(|h| !h.is_empty())
         {
             return hits;
+        }
+        if stdlib {
+            return Vec::new();
         }
 
         let mut provided: Vec<Vec<PathBuf>> = far
@@ -143,6 +160,13 @@ impl ImportRoot {
             .cloned()
             .collect()
     }
+}
+
+/// Whether the dotted `module` belongs to the Python standard library.
+fn is_stdlib(module: &str) -> bool {
+    MODULE
+        .stdlib
+        .contains(module.split('.').next().unwrap_or(module))
 }
 
 /// Whether `path` sits directly in one of `roots` (`<root>/yaml.py`), i.e. belongs
@@ -187,16 +211,25 @@ pub(super) fn build_module_index(workspace: &Path, py_files: &[PathBuf]) -> Modu
                 ImportRoot {
                     dir,
                     scope,
+                    declared: true,
                     modules,
                 },
             )
         })
         .collect();
 
+    let source_roots: Vec<PathBuf> = roots
+        .values()
+        .filter(|r| r.dir != r.scope)
+        .map(|r| r.dir.clone())
+        .collect();
     for file in py_files {
         let Some(dir) = package_root(workspace, file) else {
             continue;
         };
+        if source_roots.iter().any(|s| dir != *s && dir.starts_with(s)) {
+            continue;
+        }
         let Some(module) = file_to_module_path(&dir, file) else {
             continue;
         };
@@ -205,6 +238,7 @@ pub(super) fn build_module_index(workspace: &Path, py_files: &[PathBuf]) -> Modu
             .or_insert_with(|| ImportRoot {
                 scope: dir.clone(),
                 dir,
+                declared: false,
                 modules: HashMap::new(),
             })
             .modules

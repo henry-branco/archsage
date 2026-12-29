@@ -268,3 +268,57 @@ fn loose_module_elsewhere_does_not_capture_a_third_party_import() {
         ]
     );
 }
+
+#[test]
+fn stdlib_import_is_not_captured_by_a_nested_package() {
+    // `src/acme` is a namespace package (no `__init__.py`), so `json` is `acme.json`.
+    assert_eq!(
+        edges_of(&[
+            ("pyproject.toml", ""),
+            (
+                "src/acme/a.py",
+                "import json\nimport yaml\nfrom acme.json import x\n"
+            ),
+            ("src/acme/json/__init__.py", ""),
+            ("src/acme/yaml/__init__.py", ""),
+        ]),
+        [
+            "src/acme/a.py -> ext:json",
+            "src/acme/a.py -> ext:yaml",
+            "src/acme/a.py -> src/acme/json/__init__.py",
+        ]
+    );
+    // The same without a source directory.
+    assert_eq!(
+        edges_of(&[
+            ("acme/a.py", "from json import loads\n"),
+            ("acme/json/__init__.py", ""),
+        ]),
+        ["acme/a.py -> ext:json"]
+    );
+}
+
+#[test]
+fn stdlib_import_is_not_captured_by_another_project() {
+    // ruff keeps a copy of `tomllib` in the resources of an unrelated crate.
+    assert_eq!(
+        edges_of(&[
+            ("tools/generate.py", "import tomllib\nimport vendored\n"),
+            ("bench/resources/tomllib/__init__.py", ""),
+            ("bench/resources/vendored/__init__.py", ""),
+        ]),
+        [
+            "tools/generate.py -> bench/resources/vendored/__init__.py",
+            "tools/generate.py -> ext:tomllib",
+        ]
+    );
+}
+
+#[test]
+fn project_module_named_like_the_stdlib_wins_at_its_own_root() {
+    // Run from the project directory, `types.py` shadows the standard library.
+    assert_eq!(
+        edges_of(&[("a.py", "import types\n"), ("types.py", "")]),
+        ["a.py -> types.py"]
+    );
+}
