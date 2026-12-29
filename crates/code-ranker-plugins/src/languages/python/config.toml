@@ -43,6 +43,11 @@ skip_dirs = ["venv", "__pycache__", "node_modules"]
 # Python import syntax, like the leading-`.` skip rule.
 package_init_file = "__init__.py"
 
+# Subdirectories of a project (the workspace, or any nested directory holding a
+# `detect_markers` file) that are import roots rather than packages: with the
+# `src/` layout, `src/shop/app.py` is imported as `shop.app`, not `src.shop.app`.
+source_dirs = ["src"]
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Test-path conventions — DATA, not code (see `../README.md` §4). The
 # `py_is_test_path` predicate LOGIC (split on '/', exact match, prefix `&&`

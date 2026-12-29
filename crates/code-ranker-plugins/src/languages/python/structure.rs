@@ -8,7 +8,7 @@
 
 use anyhow::Result;
 use code_ranker_plugin_api::{attrs::AttrValue, edge::Edge, graph::Graph, node::Node};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -21,7 +21,7 @@ use std::sync::LazyLock;
 mod imports;
 #[cfg(test)]
 use imports::absolute_base;
-use imports::{build_module_index, file_to_module_path, resolve_import};
+use imports::{ModuleIndex, build_module_index, file_to_module_path, resolve_import};
 
 /// Import-graph tree-sitter NODE-KIND strings the walk keys on, plus the
 /// file-collection / skip-dir DATA lists, resolved once from `python/config.toml`.
@@ -215,7 +215,7 @@ struct ExtractedImport {
 fn parse_and_add(
     abs_path: &Path,
     mod_path: &str,
-    module_index: &HashMap<String, PathBuf>,
+    module_index: &ModuleIndex,
     nodes: &mut Vec<Node>,
     edges: &mut Vec<Edge>,
     ext_seen: &mut HashSet<String>,
@@ -261,7 +261,7 @@ fn parse_and_add(
     let imports = extract_imports(&tree.root_node(), &source);
 
     for imp in &imports {
-        let targets = resolve_import(&imp.base, &imp.names, mod_path, module_index);
+        let targets = resolve_import(&imp.base, &imp.names, abs_path, mod_path, module_index);
         if targets.is_empty() {
             // Unresolved → external (3rd-party / stdlib). One External node per top-level package.
             add_external_edge(imp, &file_id, nodes, edges, ext_seen);

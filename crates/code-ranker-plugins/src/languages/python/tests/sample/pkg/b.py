@@ -3,7 +3,7 @@ dynamic-import blind spots: importlib, __import__, and eval."""
 
 import importlib  # DETECTED → External node `importlib`.
 
-from pkg import a  # file→file import — DETECTED (b.py → a.py), forms the cycle.
+import pkg.a as a  # aliased submodule import — DETECTED (b.py → a.py), forms the cycle.
 from pkg.c import *  # star import — DETECTED (b.py → c.py).
 
 
