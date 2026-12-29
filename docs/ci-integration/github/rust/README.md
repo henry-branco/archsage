@@ -26,11 +26,11 @@ and adjust the `runs-on` / install step.
 `archsage` is a single binary. Make it available to the job in whichever way
 fits your setup:
 
-- **Install it per-job** — add `cargo install --git https://github.com/henry-branco/archsage archsage --locked` to a step.
+- **Install it per-job** — add `cargo install archsage --locked` to a step.
   `ubuntu-latest` runners already ship a Rust toolchain, so this works out of the
   box (it's what the reference files do).
 - **Bake it into a container image** (faster for repeated runs) — add
-  `RUN cargo install --git https://github.com/henry-branco/archsage archsage --locked` to the image you run the job in
+  `RUN cargo install archsage --locked` to the image you run the job in
   (`container:` / a self-hosted runner image), or copy a prebuilt binary from a
   GitHub Release.
 

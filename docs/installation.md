@@ -1,15 +1,19 @@
 # Installation
 
-ArchSage is not published to any package registry yet. Do not install a package
-named `archsage` from crates.io, npm or PyPI: it would not come from this project.
-
-With a [Rust toolchain](https://rustup.rs) (1.88 or newer):
-
 ```sh
-cargo install --git https://github.com/henry-branco/archsage archsage
+# Rust — builds from source with a toolchain, 1.88 or newer
+cargo install archsage
+
+# Python (pip / uv / pipx) — the same binary
+pip install archsage
 ```
 
-Or from a checkout:
+PyPI has prebuilt binaries for Linux (x86_64, aarch64), macOS on Apple silicon and
+Windows (x86_64). Elsewhere pip builds from source and needs a Rust toolchain.
+
+ArchSage is not on npm or Docker Hub.
+
+From a checkout:
 
 ```sh
 git clone https://github.com/henry-branco/archsage
