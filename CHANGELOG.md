@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- ArchSage has a logo, shown in the README and in the HTML report (header and
+  browser tab). The files are in [`assets/logo/`](./assets/logo/).
+
 ## 0.1.1
 
 ### Fixed

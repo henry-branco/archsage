@@ -1,5 +1,9 @@
 # ArchSage
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/henry-branco/archsage/main/assets/logo/archsage-banner.png" alt="ArchSage: a robot wizard turning a tangled dependency graph into a layered architecture" width="720">
+</p>
+
 **AI-ready architecture analysis for your codebase.**
 
 [![CI](https://github.com/henry-branco/archsage/actions/workflows/ci.yml/badge.svg)](https://github.com/henry-branco/archsage/actions/workflows/ci.yml)
