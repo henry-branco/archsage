@@ -52,7 +52,7 @@ For each high-fan-in module:
   (see [ISP](ISP.md)). This lowers fan-in on each
   resulting piece and shrinks the blast radius of a change.
 
-## How code-ranker surfaces it
+## How archsage surfaces it
 
 `fan_in` is a first-class node metric, a sort option, and the `FANIN` principle
 in the Prompt Generator. The principle ranks modules by fan-in worst-first and

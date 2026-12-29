@@ -53,7 +53,7 @@ For each high-fan-out module:
   (see [LoD](LoD.md) — talk to immediate collaborators, not the
   whole graph).
 
-## How code-ranker surfaces it
+## How archsage surfaces it
 
 `fan_out` is a first-class node metric, a sort option, and the `FANOUT` principle
 in the Prompt Generator. The principle ranks modules by fan-out worst-first and

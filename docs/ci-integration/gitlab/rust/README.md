@@ -1,6 +1,6 @@
-# Running code-ranker in GitLab CI — Rust projects
+# Running archsage in GitLab CI — Rust projects
 
-This guide shows two ways to wire `code-ranker` into a GitLab pipeline. The
+This guide shows two ways to wire `archsage` into a GitLab pipeline. The
 examples target **Rust** projects (the binary is pulled in via `cargo install`);
 other languages follow the same shape in their sibling folders under
 `ci-integration/gitlab/`.
@@ -10,8 +10,8 @@ other languages follow the same shape in their sibling folders under
 | **Minimal** | JSON snapshot + HTML viewer (artifacts) on every run, then `check`s the snapshot — emitting a Code Quality report GitLab shows inline in the MR, and gating on any violation (absolute). | No | [`minimal.example.yml`](./minimal.example.yml) |
 | **Diff** | Same, but on an MR compares against the **target branch**: HTML diff + verdict, and the `check` gate is **relative** (only NEW violations count). | Yes (read-only) | [`diff.example.yml`](./diff.example.yml) |
 
-Both modes keep the same downloadable artifacts (`code-ranker-<hash>.json` and
-`code-ranker-<hash>.html`) plus a Code Quality report for native GitLab findings
+Both modes keep the same downloadable artifacts (`archsage-<hash>.json` and
+`archsage-<hash>.html`) plus a Code Quality report for native GitLab findings
 (see [Native findings via Code Quality](#native-findings-via-code-quality)).
 Both ship as a **soft gate** (`allow_failure: true`) — a violation marks the job
 failed-but-allowed and the pipeline continues; delete `allow_failure` for a hard
@@ -24,16 +24,16 @@ adjust the `image`.
 
 ## Prerequisite: get the binary onto PATH
 
-`code-ranker` is a single binary. Make it available to the job in whichever way
+`archsage` is a single binary. Make it available to the job in whichever way
 fits your setup:
 
 - **Bake it into your CI image** (recommended for repeated runs) — add
-  `RUN cargo install code-ranker --locked` to your Dockerfile, or copy a prebuilt
+  `RUN cargo install --git https://github.com/henry-branco/archsage archsage --locked` to your Dockerfile, or copy a prebuilt
   binary from a GitHub Release into the image.
-- **Install it per-job** — add `cargo install code-ranker --locked` to a
+- **Install it per-job** — add `cargo install --git https://github.com/henry-branco/archsage archsage --locked` to a
   `before_script`.
 
-`code-ranker` makes no network calls of its own. The only network access it
+`archsage` makes no network calls of its own. The only network access it
 *initiates* is the optional baseline fetch from the GitLab API (diff mode only).
 
 **Rust is the exception** — see [the cargo dependency cache](#rust-the-cargo-dependency-cache)
@@ -60,29 +60,29 @@ which means cargo must have, locally:
 On a warm cache (e.g. your own machine after a build) this is instant. On a
 **cold CI runner** cargo has to download all of the above over the network
 first, which can turn a sub-5-second analysis into **minutes** — the time is
-spent entirely in the dependency fetch, not in code-ranker itself.
+spent entirely in the dependency fetch, not in archsage itself.
 
 ### What this means for your pipeline
 
 - **The job needs a working `cargo` and network/credentials to resolve deps**,
   exactly like a build or test job does. If `cargo metadata` can't resolve the
   graph (missing token for a private git dep, no registry access), the Rust
-  analysis fails — so make sure cargo works in the job before adding code-ranker.
+  analysis fails — so make sure cargo works in the job before adding archsage.
 - **Reuse the cache you already have.** Most Rust pipelines already warm
   `$CARGO_HOME` (or a mounted cache volume) for their **build and test** jobs.
-  If you place the code-ranker job **right next to those jobs** — same base Rust
+  If you place the archsage job **right next to those jobs** — same base Rust
   image, same cache — `cargo metadata` reads everything from disk and the
-  analysis stays fast. You almost never need to set up caching *for* code-ranker;
+  analysis stays fast. You almost never need to set up caching *for* archsage;
   you just need to run it where the cache already exists.
-- **Recommended placement:** keep code-ranker in the `test` stage, alongside your
+- **Recommended placement:** keep archsage in the `test` stage, alongside your
   other test/lint/validator jobs, on the same base Rust image that those jobs
   use. That image is what carries the dependency cache (and the
   `git config … insteadOf` token wiring for private git deps), so reusing it is
   what keeps the analysis cheap.
 
-If you run code-ranker on a bare image with no cargo cache, expect the first run
+If you run archsage on a bare image with no cargo cache, expect the first run
 to be slow while it populates `$CARGO_HOME` — that cost is cargo's, not
-code-ranker's, and it disappears once the cache is reused.
+archsage's, and it disappears once the cache is reused.
 
 ---
 
@@ -92,9 +92,9 @@ code-ranker's, and it disappears once the cache is reused.
 
 The job:
 
-1. `code-ranker report .` → a JSON snapshot + a self-contained HTML viewer (kept
+1. `archsage report .` → a JSON snapshot + a self-contained HTML viewer (kept
    as downloadable artifacts, named by commit hash).
-2. `code-ranker check "<snapshot>.json" --output-format codequality > gl-code-quality-report.json`
+2. `archsage check "<snapshot>.json" --output-format codequality > gl-code-quality-report.json`
    — re-read the snapshot (no second analysis), evaluate the rules, and write the
    findings as a GitLab **Code Quality** report. This `check` is also the gate: it
    **exits non-zero** on a violation.
@@ -118,7 +118,7 @@ merge request *adds*.
 violation marks the job failed-but-allowed (yellow) and the pipeline continues —
 findings still highlighted. **Delete `allow_failure`** to make a violation
 **block** the pipeline. Either way the report is written (`artifacts: when:
-always`). Tune what gates in `code-ranker.toml` (`[plugins.base.rules.thresholds.file]` /
+always`). Tune what gates in `archsage.toml` (`[plugins.base.rules.thresholds.file]` /
 `[plugins.base.rules.cycles]`) or with flags on the `check` line.
 
 **SARIF alternative.** `check` also emits SARIF (`--output-format sarif`), which
@@ -138,14 +138,14 @@ config is parsed, before the script computes the hash.
 **Reference:** [`diff.example.yml`](./diff.example.yml)
 
 On a merge request this mode renders the HTML as a **baseline ↔ current diff**:
-baseline = the code-ranker snapshot from the **target branch**, current = the MR's
+baseline = the archsage snapshot from the **target branch**, current = the MR's
 code. The report then carries a verdict (improved / degraded / neutral) and
 highlights added/removed/affected nodes. On the default branch, or before any
 baseline exists, it falls back to a plain review report.
 
 The flow inside the job:
 
-1. Analyze → `code-ranker-<hash>.json` (same as minimal mode).
+1. Analyze → `archsage-<hash>.json` (same as minimal mode).
 2. **Fetch the baseline** from the target branch (best-effort, see below).
 3. Render HTML: `--baseline <fetched.json>` if found, otherwise a review report.
 4. **Gate + Code Quality:** `check` the snapshot and write the
@@ -169,18 +169,18 @@ is **not** used, for two reasons learned the hard way:
   endpoint only serves artifacts from a fully **successful** pipeline.
 
 So the job uses the **pipelines API** instead, which sees MR pipelines and only
-cares that the `code-ranker` **job** is green:
+cares that the `archsage` **job** is green:
 
 ```
 GET /projects/:id/pipelines?ref=<target>&status=success&per_page=1   -> pipeline id
-GET /projects/:id/pipelines/<pid>/jobs?per_page=100                  -> code-ranker job id
+GET /projects/:id/pipelines/<pid>/jobs?per_page=100                  -> archsage job id
 GET /projects/:id/jobs/<jid>/artifacts                               -> the artifact zip
 ```
 
 Everything is logged (the URL, the HTTP code, the archive contents) and guarded
 so a 404 or a no-match only downgrades to a review report — the job never fails.
 
-### Why you need a token (`CODERANKER_API_TOKEN`)
+### Why you need a token (`ARCHSAGE_API_TOKEN`)
 
 The built-in `CI_JOB_TOKEN` **cannot reach the pipelines/jobs list API** — it
 returns `404 Project Not Found`. This is by design (a job token is not an API
@@ -188,7 +188,7 @@ token) and is **not** fixable via the project's Token Access allowlist (that
 setting governs cross-project token use, not access to the pipelines API).
 
 So the baseline fetch needs a real `read_api` token, supplied via a CI/CD
-variable named `CODERANKER_API_TOKEN`. If the variable is absent, the job falls
+variable named `ARCHSAGE_API_TOKEN`. If the variable is absent, the job falls
 back to `CI_JOB_TOKEN` and simply produces a review report (no diff) — it still
 won't fail.
 
@@ -224,7 +224,7 @@ Steps (same for both — pick the group or project scope as you go):
    *Group-level* (`Group → Settings → CI/CD → Variables`) to share it across every
    project in the group, or *project-level* (`Project → Settings → CI/CD →
    Variables`) for a single project:
-   - **Key:** `CODERANKER_API_TOKEN`
+   - **Key:** `ARCHSAGE_API_TOKEN`
    - **Value:** the `glpat-…` token
    - **Masked:** ✅ on
    - **Protected:** ❌ **off** — this is critical. A *Protected* variable is only
@@ -243,20 +243,20 @@ one variable, every Rust project in the group covered.
 When a baseline is found, the job's last lines are:
 
 ```
-baseline from <target>: base/code-ranker-<hash>.json
-html-report=code-ranker-<hash>-diff.html
+baseline from <target>: base/archsage-<hash>.json
+html-report=archsage-<hash>-diff.html
 Job succeeded
 ```
 
-The `-diff` suffix on the HTML name confirms code-ranker built a comparison. When
+The `-diff` suffix on the HTML name confirms archsage built a comparison. When
 no baseline is pulled you'll instead see `no baseline on <target> -> review
-report` and a plain `code-ranker-<hash>.html` — the job still succeeds.
+report` and a plain `archsage-<hash>.html` — the job still succeeds.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| HTML is a review report, not a diff (`no baseline on <target> -> review report` in the log) | No `read_api` token reached the job, **or** no successful pipeline on the target branch yet, **or** its artifact has no `code-ranker-*.json` | Set `CODERANKER_API_TOKEN` (see below); make sure the target branch has run code-ranker successfully at least once |
+| HTML is a review report, not a diff (`no baseline on <target> -> review report` in the log) | No `read_api` token reached the job, **or** no successful pipeline on the target branch yet, **or** its artifact has no `archsage-*.json` | Set `ARCHSAGE_API_TOKEN` (see below); make sure the target branch has run archsage successfully at least once |
 | Token is set but the report is still a review | The variable is **Protected** (MR pipelines on feature branches don't receive it) or isn't visible at this scope | Make the variable **Masked but not Protected**, at project or group scope |
-| `cargo metadata` / analysis errors on a cold runner | Missing dependencies or credentials for `cargo` | Run code-ranker where cargo already works — same image/cache as your build/test jobs (see the cargo cache section) |
-| Snapshot shows `"branch": "HEAD"`, a wrong commit, an inflated `dirty_files`, or a token-bearing `origin` | CI's detached checkout and job-written files mangle the raw `git` view | Map CI variables onto the `--git.*` flags (already wired in both reference files) — see [`docs/code-ranker-cli/CLI.md` → Git metadata overrides](../../../code-ranker-cli/CLI.md#git-metadata-overrides) |
+| `cargo metadata` / analysis errors on a cold runner | Missing dependencies or credentials for `cargo` | Run archsage where cargo already works — same image/cache as your build/test jobs (see the cargo cache section) |
+| Snapshot shows `"branch": "HEAD"`, a wrong commit, an inflated `dirty_files`, or a token-bearing `origin` | CI's detached checkout and job-written files mangle the raw `git` view | Map CI variables onto the `--git.*` flags (already wired in both reference files) — see [`docs/archsage-cli/CLI.md` → Git metadata overrides](../../../archsage-cli/CLI.md#git-metadata-overrides) |

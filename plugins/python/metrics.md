@@ -1,9 +1,9 @@
 # How metrics are counted (in Python)
 
 Python support is **beta**. The complexity metrics use the same in-tree
-`tree-sitter` engine approach as Rust (and the shared `code-ranker-graph` metric
+`tree-sitter` engine approach as Rust (and the shared `archsage-graph` metric
 scaffolding) — here the in-tree `tree-sitter-python`
-engine (`python_ts`, in the `python` module of `code-ranker-plugins`, a port of `rust-code-analysis`'s rules), not `syn`, invoked
+engine (`python_ts`, in the `python` module of `archsage-plugins`, a port of `rust-code-analysis`'s rules), not `syn`, invoked
 by the Python plugin's `metrics()` step; this file is the Python-specific
 normative spec. For the shared conceptual definitions of each
 metric (what `cyclomatic` / `cognitive` / Halstead / `mi` mean) see
@@ -13,7 +13,7 @@ for Python.
 ## What "correct" means (normative)
 
 This is the **source of truth** for *what each metric counts* in Python — the
-definition the **Metric Accuracy** goal (`cpt-code-ranker-nfr-metric-accuracy`)
+definition the **Metric Accuracy** goal (`cpt-archsage-nfr-metric-accuracy`)
 and its tests assert against (see [`../../docs/metric-correctness.md`](../../docs/metric-correctness.md)).
 Three rules hold for **every** metric:
 

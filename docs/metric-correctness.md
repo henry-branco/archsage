@@ -1,6 +1,6 @@
 # Working on a metric — add, fix, and prove it correct
 
-This is the **single entry point** for any change to a code-ranker metric:
+This is the **single entry point** for any change to an archsage metric:
 adding a new one, or fixing a bug in an existing one. It ties together the
 *goal* (what "correct" means), *where* a metric is computed, the *runbook* for
 each task, and *how we prove* correctness inside the test budget. Read it before
@@ -12,8 +12,8 @@ Every metric value MUST equal the true count of what it measures — **no false
 positives** (a keyword appearing in an identifier / comment / string / macro
 body never counts) and **no false negatives** (a real construct is never
 missed). This is the **Metric Accuracy** requirement
-`cpt-code-ranker-nfr-metric-accuracy` (PRD §6.1), made attainable by the
-**AST-Accurate Metrics** principle `cpt-code-ranker-principle-metric-accuracy`
+`cpt-archsage-nfr-metric-accuracy` (PRD §6.1), made attainable by the
+**AST-Accurate Metrics** principle `cpt-archsage-principle-metric-accuracy`
 (DESIGN §2.1): metrics are read from the parsed syntax tree, never matched as
 text.
 
@@ -50,16 +50,16 @@ four homes, and a test lives in the same crate as the computation it checks:
 
 | metric family | home | language scope |
 |---|---|---|
-| **measured counting**: `cognitive` `exits` `args` `closures`; Halstead base counts (η₁/η₂/N₁/N₂); LOC (`sloc` `lloc` `cloc` `blank` `tloc`); `spaces`/`branches`/`span_sloc` | one shared generic `tree-sitter` engine (`code-ranker-plugins/src/engine/`, parameterized per language by a `Dialect` + `config.toml`), called from each plugin's `metrics()`, returning a `MetricInputs` | **shared, multi-language** |
-| **derived formulas** (`cyclomatic`, Halstead `volume`/`effort`/`time`/`bugs`/`length`/`vocabulary`, `mi`/`mi_sei`) and **aggregates** | **data** — CEL formulas + specs in `code-ranker-graph/metrics/builtin.toml`, evaluated by the registry engine (`registry.rs`): derived metrics per node (written by `write_metrics`), aggregates over the whole node set (graph-scope, into the `stats` block). No derived-metric name is hardcoded in Rust. | language-agnostic |
-| dependency edges (`uses` `external` `reexports` `super` `contains`); `unsafe`; `items`; `loc` | each language module of `code-ranker-plugins` (its own `syn` / tree-sitter walk) | **per-language** |
-| coupling (`fan_in` `fan_out` `fan_out_external` `hk`); `cycle` | `code-ranker-graph` (operates on the abstract graph) | language-agnostic |
+| **measured counting**: `cognitive` `exits` `args` `closures`; Halstead base counts (η₁/η₂/N₁/N₂); LOC (`sloc` `lloc` `cloc` `blank` `tloc`); `spaces`/`branches`/`span_sloc` | one shared generic `tree-sitter` engine (`archsage-plugins/src/engine/`, parameterized per language by a `Dialect` + `config.toml`), called from each plugin's `metrics()`, returning a `MetricInputs` | **shared, multi-language** |
+| **derived formulas** (`cyclomatic`, Halstead `volume`/`effort`/`time`/`bugs`/`length`/`vocabulary`, `mi`/`mi_sei`) and **aggregates** | **data** — CEL formulas + specs in `archsage-graph/metrics/builtin.toml`, evaluated by the registry engine (`registry.rs`): derived metrics per node (written by `write_metrics`), aggregates over the whole node set (graph-scope, into the `stats` block). No derived-metric name is hardcoded in Rust. | language-agnostic |
+| dependency edges (`uses` `external` `reexports` `super` `contains`); `unsafe`; `items`; `loc` | each language module of `archsage-plugins` (its own `syn` / tree-sitter walk) | **per-language** |
+| coupling (`fan_in` `fan_out` `fan_out_external` `hk`); `cycle` | `archsage-graph` (operates on the abstract graph) | language-agnostic |
 
 So a **measured count** is added / fixed / tested in the shared generic engine; a
 **derived formula** (or aggregate) is added by editing `metrics/builtin.toml` (or,
 for a user metric, `[plugins.base.metrics.<key>]` in config) — no Rust change — and tested in
-`code-ranker-graph` (`registry.rs` / `metrics.rs`); an edge / `unsafe` / `items`
-metric in the relevant plugin module of `code-ranker-plugins`; coupling / cycle in `code-ranker-graph`.
+`archsage-graph` (`registry.rs` / `metrics.rs`); an edge / `unsafe` / `items`
+metric in the relevant plugin module of `archsage-plugins`; coupling / cycle in `archsage-graph`.
 There is no single "metric tests" crate — tests follow the computation. The same
 registry runs per **unit**, so file nodes and (with `[plugins.base.levels] functions` on)
 function nodes share one definition.
@@ -71,9 +71,9 @@ the catalog name is the bare node attribute key.
 ## How derived metrics are computed (the CEL registry engine)
 
 Derived metrics and aggregates are **declarative data**, not Rust: a CEL
-`formula_cel` plus a display spec, in `code-ranker-graph/metrics/builtin.toml` (the
-built-ins) or under `[plugins.base.metrics.<key>]` in `code-ranker.toml` (user metrics). The
-registry engine — `code-ranker-graph/src/registry.rs` — turns them into node
+`formula_cel` plus a display spec, in `archsage-graph/metrics/builtin.toml` (the
+built-ins) or under `[plugins.base.metrics.<key>]` in `archsage.toml` (user metrics). The
+registry engine — `archsage-graph/src/registry.rs` — turns them into node
 values. No derived-metric name is hardcoded in Rust.
 
 ### What a metric definition is
@@ -89,7 +89,7 @@ A `MetricDef` carries:
   / `value_type` / `omit_at`) — what makes it a first-class, sortable,
   delta-coloured column. The viewer hardcodes no metric by name.
 
-The measured inputs a formula may read come from `code_ranker_plugin_api::MetricInputs`
+The measured inputs a formula may read come from `archsage_plugin_api::MetricInputs`
 (what the engines measure): `eta1` / `eta2` / `n1` / `n2`, `spaces` / `branches`,
 `cognitive` / `exits` / `args` / `closures`, `sloc` / `lloc` / `cloc` / `blank` /
 `tloc`, `span_sloc`.
@@ -175,8 +175,8 @@ Two paths, depending on the home above.
 ### A1. A derived metric — edit data, not Rust
 
 A derived metric is a CEL `formula_cel` plus its display spec — both live in one
-`[fields.<key>]` table. Add it in `code-ranker-graph/metrics/builtin.toml`
-(built-in) or under `[plugins.base.metrics.<key>]` in `code-ranker.toml` (user metric):
+`[fields.<key>]` table. Add it in `archsage-graph/metrics/builtin.toml`
+(built-in) or under `[plugins.base.metrics.<key>]` in `archsage.toml` (user metric):
 
 ```toml
 [fields.<key>]          # display spec + the executable formula, together
@@ -199,9 +199,9 @@ formula_js     = "…"     # display only — the JS the viewer re-runs client-s
   formula that consumes it.
 
 **A1b. A new measured count** (when a formula needs a number the engine doesn't
-measure): add the field to `code_ranker_plugin_api::MetricInputs`, declare it under
+measure): add the field to `archsage_plugin_api::MetricInputs`, declare it under
 `[ast.<key>]` in `builtin.toml`, and count it during the tree walk in the shared
-generic engine (`code-ranker-plugins/src/engine/`, adjusting the relevant
+generic engine (`archsage-plugins/src/engine/`, adjusting the relevant
 `Dialect`/`config.toml` role tables as needed). The engine feeds both the file
 unit and (with the `functions` level on) each function unit, so a count is
 measured once and the formula applies per unit.
@@ -211,7 +211,7 @@ measured once and the formula applies per unit.
 Computed by a language plugin during its source walk. The plugin already ships
 two such per-file integers — **`loc`** and **`items`** — so a new one is *not*
 new machinery; it rides the same four touchpoints. All paths below are in
-`crates/code-ranker-plugins/src/rust/`. The split to keep in mind:
+`crates/archsage-plugins/src/rust/`. The split to keep in mind:
 
 - the attribute **value** reaches JSON purely because it sits in `node.attrs`
   (touchpoints 1–3);
@@ -360,8 +360,8 @@ real cost is the e2e binary spawns (~2.3 s); every unit-test binary is ~0 s.**
 
 Consequences for the layers:
 
-- **1 / 2 / 3 are essentially free.** The analysis crates (`code-ranker-plugins`
-  with its language modules, `code-ranker-graph`) are library-callable in-process — no binary,
+- **1 / 2 / 3 are essentially free.** The analysis crates (`archsage-plugins`
+  with its language modules, `archsage-graph`) are library-callable in-process — no binary,
   no `cli` — so the FP / FN core costs ~nothing. Spend the budget here: thousands
   of metamorphic / generated cases. Cap per-PR property-case counts; let nightly
   run the same generators far deeper.
@@ -384,12 +384,12 @@ The home crate is always the one that **computes** the metric.
 
 | home | test location | layers | covers | status |
 |---|---|---|---|---|
-| `code-ranker-plugins` `rust` / `python` / `ecmascript` modules (one per engine) | each module's `#[cfg(test)]` (e.g. `metrics_tests` / `mod.rs` tests) | 1, 2, 3 | `cyclomatic` `cognitive` `exits` `args` `closures`, Halstead, LOC, `mi`/`mi_sei` — driven via a local `metric_of` (the crate's own engine) on per-language snippets: keyword-injection invariance (FP), +1-construct increment (FN / magnitude), hand-labelled exact-count anchors | 1 ✅ (FP matrix 9 positions × the per-language **trigger set** from the spec, branch-form FN, cross-language); 2 ✅ (deterministic generator: construct count = ground truth over a grid); 3 ✅ (`complexity_absolute_anchors_hand_derived`: exact integer counts hand-derived from the spec; `complexity_frozen_scale_anchors`: cognitive/Halstead/MI frozen scale anchors). **By design:** the whole-file `cyclomatic` and `exits` exceed a naive textbook reading — we match `rust-code-analysis` (the **algorithm of record** our engines port), and the spec states this explicitly. (a) `cyclomatic` = `spaces + branches` — the file unit's base path (1) plus each function space and its decision points. Textbook McCabe over functions (`V(G)=E−N+2P`) carries no container term, but the analyzer counts the file unit, and `mi`'s formula consumes the same `cyclomatic` value, so the two stay coherent. (b) `exits` has **no canonical theory**, so the analyzer's rule (each `return`/`?` + a value-returning `-> T` exit) is the source of truth. Both documented in §cyclomatic / §exits with citations; code emits the analyzer's values unchanged, goldens unchanged. |
-| `code-ranker-plugins` `rust` module | `src/rust/module_graph/walk.rs` + `resolve.rs` `#[cfg(test)]` | 1, 3 | `unsafe` `items` `loc` + edge detection: a keyword in an identifier / comment / string / macro body → no count / edge; a real construct or `use` → exact | 1 ✅ (`unsafe` + bare-path FP); 2 ✅ (collector scaling: N real paths + noise → N); broader positions ⏳ |
-| `code-ranker-plugins` `python` / `javascript` / `typescript` modules | each plugin module's `#[cfg(test)]` | 1, 2, 3 | per-language edge detection + FP invariance (a path inside a string / comment → no edge); edge scaling (n imports → n edges) | 1 ✅ (import-path FP); 2 ✅ (edge scaling) |
-| `code-ranker-graph` | `src/hk.rs` / `src/cycles.rs` / `src/builtin_test.rs` `#[cfg(test)]` | algorithmic | `fan_in` / `fan_out` counting, `cycle` classification (mutual / chain) — graph maths, not a text-FP class; `hk` as a graph-derived `[fields.hk]` formula over those counts (`write_derived`) | ✅ |
-| `code-ranker-cli` | `tests/e2e.rs` | 3 (realistic), golden, coverage | full-pipeline JSON pinned per language; the `every_central_metric_is_exercised_per_language` coverage invariant; one binary smoke test | ✅ |
-| `code-ranker-cli` or a new `xtask` | `tests/differential.rs`, feature-gated / `#[ignore]` | 4 | vs `cargo-geiger` (`unsafe`), `tokei` / `scc` (LOC), `rustc` / `rust-analyzer` (edges) over a small corpus | **not planned** (escalation only) |
+| `archsage-plugins` `rust` / `python` / `ecmascript` modules (one per engine) | each module's `#[cfg(test)]` (e.g. `metrics_tests` / `mod.rs` tests) | 1, 2, 3 | `cyclomatic` `cognitive` `exits` `args` `closures`, Halstead, LOC, `mi`/`mi_sei` — driven via a local `metric_of` (the crate's own engine) on per-language snippets: keyword-injection invariance (FP), +1-construct increment (FN / magnitude), hand-labelled exact-count anchors | 1 ✅ (FP matrix 9 positions × the per-language **trigger set** from the spec, branch-form FN, cross-language); 2 ✅ (deterministic generator: construct count = ground truth over a grid); 3 ✅ (`complexity_absolute_anchors_hand_derived`: exact integer counts hand-derived from the spec; `complexity_frozen_scale_anchors`: cognitive/Halstead/MI frozen scale anchors). **By design:** the whole-file `cyclomatic` and `exits` exceed a naive textbook reading — we match `rust-code-analysis` (the **algorithm of record** our engines port), and the spec states this explicitly. (a) `cyclomatic` = `spaces + branches` — the file unit's base path (1) plus each function space and its decision points. Textbook McCabe over functions (`V(G)=E−N+2P`) carries no container term, but the analyzer counts the file unit, and `mi`'s formula consumes the same `cyclomatic` value, so the two stay coherent. (b) `exits` has **no canonical theory**, so the analyzer's rule (each `return`/`?` + a value-returning `-> T` exit) is the source of truth. Both documented in §cyclomatic / §exits with citations; code emits the analyzer's values unchanged, goldens unchanged. |
+| `archsage-plugins` `rust` module | `src/rust/module_graph/walk.rs` + `resolve.rs` `#[cfg(test)]` | 1, 3 | `unsafe` `items` `loc` + edge detection: a keyword in an identifier / comment / string / macro body → no count / edge; a real construct or `use` → exact | 1 ✅ (`unsafe` + bare-path FP); 2 ✅ (collector scaling: N real paths + noise → N); broader positions ⏳ |
+| `archsage-plugins` `python` / `javascript` / `typescript` modules | each plugin module's `#[cfg(test)]` | 1, 2, 3 | per-language edge detection + FP invariance (a path inside a string / comment → no edge); edge scaling (n imports → n edges) | 1 ✅ (import-path FP); 2 ✅ (edge scaling) |
+| `archsage-graph` | `src/hk.rs` / `src/cycles.rs` / `src/builtin_test.rs` `#[cfg(test)]` | algorithmic | `fan_in` / `fan_out` counting, `cycle` classification (mutual / chain) — graph maths, not a text-FP class; `hk` as a graph-derived `[fields.hk]` formula over those counts (`write_derived`) | ✅ |
+| `archsage-cli` | `tests/e2e.rs` | 3 (realistic), golden, coverage | full-pipeline JSON pinned per language; the `every_central_metric_is_exercised_per_language` coverage invariant; one binary smoke test | ✅ |
+| `archsage-cli` or a new `xtask` | `tests/differential.rs`, feature-gated / `#[ignore]` | 4 | vs `cargo-geiger` (`unsafe`), `tokei` / `scc` (LOC), `rustc` / `rust-analyzer` (edges) over a small corpus | **not planned** (escalation only) |
 | repo tooling | `cargo-mutants` config + CI job | 5 | mutate the shared generic metric engine / plugin detectors, assert a test fails | **not planned** (escalation only) |
 
 How to read it: the **top five rows are the implemented per-PR suite** (in-process
@@ -417,7 +417,7 @@ against. Regenerate the goldens per `e2e.md` (re-run `report` on each sample, th
 freeze the volatile header). The `every_central_metric_is_exercised_per_language`
 test will additionally **require** a new central metric to appear non-zero in
 every language's golden — add a fixture that produces it, or a documented
-per-language exception. Never delete prior `.code-ranker/` run snapshots when
+per-language exception. Never delete prior `.archsage/` run snapshots when
 regenerating.
 
 ## Known limitations (deliberate non-goals, not bugs)
@@ -444,8 +444,8 @@ part of a single metric slice.
 
 ## Cross-references
 
-- **Goal:** PRD §6.1 `cpt-code-ranker-nfr-metric-accuracy`, §9 acceptance;
-  DESIGN §2.1 `cpt-code-ranker-principle-metric-accuracy`.
+- **Goal:** PRD §6.1 `cpt-archsage-nfr-metric-accuracy`, §9 acceptance;
+  DESIGN §2.1 `cpt-archsage-principle-metric-accuracy`.
 - **Spec (what "correct" means):** `plugins/<lang>/metrics.md`.
 - **Schema, attribute specs, `omit_at`:** `node_schema.md`.
 - **Fixtures, goldens, coverage invariant, regeneration:** `e2e.md`.

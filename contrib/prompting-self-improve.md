@@ -4,7 +4,7 @@
 
 > **Self-improving prompts — and a playbook that improves itself.**
 
-code-ranker hands an AI agent a generated fix-prompt for every structural problem it
+archsage hands an AI agent a generated fix-prompt for every structural problem it
 finds. How good the resulting fix is comes down to two things: the model, and the
 prompt. We can't make every user run the most capable model, so the lever we own is
 the **prompt**. This loop drives every prompt to the point where the *cheapest* model
@@ -51,7 +51,7 @@ improve(PROJECT, FOCUS)        # sweeps models, iterates the prompt
 |---|---|---|
 | `MODEL` | the agent model under test, ordered **most → least** capable | `opus` → `sonnet` → `haiku` |
 | `FOCUS` | what to fix — a principle **or** a metric, passed to `--focus` | `cycle` (ADP), `hk`, `sloc`, `cognitive`, `SRP`, … |
-| `PROJECT` | an **external** repo (not code-ranker) with real, non-trivial instances of `FOCUS` | any sample/work repo |
+| `PROJECT` | an **external** repo (not archsage) with real, non-trivial instances of `FOCUS` | any sample/work repo |
 
 `MODEL_REF` = the first (most capable) model — the quality bar every cheaper model
 is measured against.
@@ -62,10 +62,10 @@ The prompt an agent sees is assembled from **embedded data**. To change it, edit
 of these and rebuild (see Setup) — all are baked into the binary:
 
 - **principle framing** — the `[[principles]]` `prompt` in
-  `crates/code-ranker-plugins/src/defaults.toml` (+ per-language overrides in
-  `crates/code-ranker-plugins/src/languages/<lang>/config.toml`).
+  `crates/archsage-plugins/src/defaults.toml` (+ per-language overrides in
+  `crates/archsage-plugins/src/languages/<lang>/config.toml`).
 - **scaffolding** (intro / doc-note / task / focus prose) —
-  `crates/code-ranker-graph/metrics/prompt.md`.
+  `crates/archsage-graph/metrics/prompt.md`.
 - **the full reference doc** the agent reads via `docs <lang> <FOCUS>` —
   `plugins/<lang>/<FOCUS>.md` (e.g. `ADP.md`), and the offline entry point
   `plugins/base/AI.md` (`docs <lang> ai`).
@@ -84,11 +84,11 @@ the specifics live in the per-language doc it points at. Putting a Rust example 
 ## Setup (once per prompt version)
 
 - **S1 — fresh build on PATH.** Release-build and install locally so the
-  `code-ranker` invoked by the agent is the current build:
-  `cargo build --release` (then `cargo install --path crates/code-ranker-cli`).
-- **S2 — provenance commit + run id.** Commit code-ranker, so every report this
+  `archsage` invoked by the agent is the current build:
+  `cargo build --release` (then `cargo install --path crates/archsage-cli`).
+- **S2 — provenance commit + run id.** Commit archsage, so every report this
   build generates carries the current version + commit + date. Then capture the
-  **short hash** — `CR_SHA=$(git -C <code-ranker> rev-parse --short HEAD)`. It names
+  **short hash** — `CR_SHA=$(git -C <archsage> rev-parse --short HEAD)`. It names
   the artifact directory for this build (next section): every chat, report and JSON
   is traceable to the exact build — i.e. the exact **prompt version** — that
   produced it.
@@ -140,23 +140,23 @@ manual fixing to get there. Then repeat `improve(...)` for the next `FOCUS`.
 
 ## A single run — `run(PROJECT, FOCUS, MODEL)`
 
-Let `RUN=<code-ranker>/.code-ranker/prompt-eval/<timestamp>_<CR_SHA>/<MODEL>-<FOCUS>-<N>`
-— an **absolute** path into *this* repo's `.code-ranker/` (create it first). The
-agent runs `code-ranker report .` inside `PROJECT`, but every `--output.*.path`
-points at `$RUN`, so the evidence lands in code-ranker, not `PROJECT`. The agent's
+Let `RUN=<archsage>/.archsage/prompt-eval/<timestamp>_<CR_SHA>/<MODEL>-<FOCUS>-<N>`
+— an **absolute** path into *this* repo's `.archsage/` (create it first). The
+agent runs `archsage report .` inside `PROJECT`, but every `--output.*.path`
+points at `$RUN`, so the evidence lands in archsage, not `PROJECT`. The agent's
 **own** file writes (its plan file, any `report` it runs without an `--output`
-override) still land in `PROJECT/.code-ranker/` — step 7 sweeps those into `$RUN`, so
+override) still land in `PROJECT/.archsage/` — step 7 sweeps those into `$RUN`, so
 nothing eval-related is left in `PROJECT`.
 
 1. **Clean start.** `PROJECT` on `main`, working tree clean.
 2. **Fresh agent session**, model = `MODEL`, **empty context**. Bootstrap it with the
    offline playbook only — no extra hints: have it read
-   `code-ranker docs <lang> ai` (overview + catalog) and `docs <lang> <FOCUS>` (the deep
+   `archsage docs <lang> ai` (overview + catalog) and `docs <lang> <FOCUS>` (the deep
    doc). This is what a real user would do, so it tests the *prompt*, not your
    coaching.
-3. **BEFORE.** `code-ranker report . --plugins <lang> --output.html.path=$RUN/before.html --output.json.path=$RUN/before.json`.
+3. **BEFORE.** `archsage report . --plugins <lang> --output.html.path=$RUN/before.html --output.json.path=$RUN/before.json`.
 4. **Save the focused prompt** (orchestrator, for the record):
-   `code-ranker report . --plugins <lang> --prompt <FOCUS> > $RUN/prompt.md`
+   `archsage report . --plugins <lang> --prompt <FOCUS> > $RUN/prompt.md`
    — captures the exact fix-prompt this run used into `$RUN/prompt.md`, so prompt ↔
    behaviour stays correlatable across models.
 5. **Fix** (agent). Ask the agent to fix the single worst (`--top 1`) cycle and **let it
@@ -172,13 +172,13 @@ nothing eval-related is left in `PROJECT`.
    that only the test profile compiles. Both bit the cyberfabric-core sweep: a visibility
    narrowing that the touched crate's own tests accepted left a downstream/feature-gated
    reference pointing at a now-private item.
-6. **AFTER + DIFF.** `code-ranker report . --baseline $RUN/before.json --output.html.path=$RUN/diff.html --output.json.path=$RUN/after.json` (+ an `after.html`).
+6. **AFTER + DIFF.** `archsage report . --baseline $RUN/before.json --output.html.path=$RUN/diff.html --output.json.path=$RUN/after.json` (+ an `after.html`).
 7. **Collect the agent's own writes into `$RUN`.** The generated prompt tells the agent
-   to save a plan to `<PROJECT>/.code-ranker/<ts>-<FOCUS>.md`, and any `report` it runs
-   without an `--output` override also lands in `<PROJECT>/.code-ranker/` — which is
+   to save a plan to `<PROJECT>/.archsage/<ts>-<FOCUS>.md`, and any `report` it runs
+   without an `--output` override also lands in `<PROJECT>/.archsage/` — which is
    **not** gitignored in a typical project. Move them into `$RUN/` (e.g.
-   `$RUN/agent-plan.md`) and clear `PROJECT/.code-ranker/`, so **all** eval evidence sits
-   under code-ranker's `prompt-eval/` and the `PROJECT` branch carries only the code
+   `$RUN/agent-plan.md`) and clear `PROJECT/.archsage/`, so **all** eval evidence sits
+   under archsage's `prompt-eval/` and the `PROJECT` branch carries only the code
    change. (This is also why the orchestrator must stage explicit paths, never
    `git add -A`, when committing the fix.)
 8. **Save the transcript** to `$RUN/chat.md` (see "Saving the chat"), commit the code
@@ -226,7 +226,7 @@ verification compounds the debt. Rules learned from the cyberfabric-core cycle s
 
 ## Artifacts: layout & naming
 
-Everything lives under the **code-ranker repo's own `.code-ranker/`** (this repo,
+Everything lives under the **archsage repo's own `.archsage/`** (this repo,
 not `PROJECT`) — it's gitignored and is the project's keep-forever run area, so all
 prompt-eval evidence is collected in one place across every `PROJECT` and model. The
 external `PROJECT` only carries the **code change**, on its branch. All evidence for
@@ -236,7 +236,7 @@ never delete, the runs are the comparison corpus.**
 Layout (one build → one `<timestamp>_<CR_SHA>` folder → one subfolder per run):
 
 ```
-<code-ranker>/.code-ranker/          # THIS repo's dir, not PROJECT's
+<archsage>/.archsage/          # THIS repo's dir, not PROJECT's
 └─ prompt-eval/
    ├─ metrics.csv                       csv    append-only — ONE row per run, ALL builds (comparison corpus)
    └─ 20260623T1412Z_a660e36/          dir   — <UTC timestamp>_<CR_SHA from S2>
@@ -264,7 +264,7 @@ Layout (one build → one `<timestamp>_<CR_SHA>` folder → one subfolder per ru
   the shared `<ts>_<CR_SHA>` string. The branch is no longer `<run>-<CR_SHA>`, so **pass
   it to the collector via `--branch`**. (If a build dir ever holds several runs, suffix
   the branch with the run-id: `<ts>_<CR_SHA>_<run-id>`.)
-- the code-ranker version/commit is also embedded *inside* each report (from S2), so
+- the archsage version/commit is also embedded *inside* each report (from S2), so
   a file stays self-describing even if moved out of its folder.
 - HTML reports are large (self-contained, WASM inlined); JSON snapshots scale with
   the project; `chat.md` is the biggest signal-per-byte and the smallest to diff.
@@ -272,23 +272,23 @@ Layout (one build → one `<timestamp>_<CR_SHA>` folder → one subfolder per ru
 ### Launching a clean-context agent
 
 Each run is a **fresh session** of `MODEL` with **no carried context** — start a new
-one, never `--continue`/`--resume`. Keep `PROJECT` free of a code-ranker-specific
+one, never `--continue`/`--resume`. Keep `PROJECT` free of an archsage-specific
 `CLAUDE.md`/memory so only `docs <lang> ai` primes the agent; otherwise you're testing the
 priming, not the prompt.
 
 **Watch the agent's working directory.** Launch it *inside* `PROJECT` (the interactive
 `claude` below does this). If you instead drive it as a **sub-agent whose cwd is the
-code-ranker source repo**, it sees a Cargo project there and tends to run the analyzer
-via `cargo run --manifest-path <code-ranker>/Cargo.toml report …` — recompiling it and
-dumping a build log into context — instead of the installed `code-ranker` on PATH. That
+archsage source repo**, it sees a Cargo project there and tends to run the analyzer
+via `cargo run --manifest-path <archsage>/Cargo.toml report …` — recompiling it and
+dumping a build log into context — instead of the installed `archsage` on PATH. That
 inflates the cost columns (`input_tokens`, `cache_read_tokens`, a couple of `commands`)
 with work **no real user does**, so the cost axis is no longer comparable to a run
 launched in `PROJECT`. Either launch in `PROJECT`, or tell the agent up front that
-`code-ranker` is installed on PATH and the code-ranker source tree is not its concern —
+`archsage` is installed on PATH and the archsage source tree is not its concern —
 and note in `metrics.csv` which basis the run used.
 
 - **Claude Code** (Opus / Sonnet / Haiku), interactive — what the fix loop wants
-  (multi-turn: run code-ranker, edit, run tests):
+  (multi-turn: run archsage, edit, run tests):
 
   ```sh
   cd PROJECT                                  # external repo, on main, clean tree
@@ -297,13 +297,13 @@ and note in `metrics.csv` which basis the run used.
 
   Then give it **one** opening message (the bootstrap), nothing else:
 
-  > Read `code-ranker docs <lang> ai`, then fix the worst `<FOCUS>` in this
+  > Read `archsage docs <lang> ai`, then fix the worst `<FOCUS>` in this
   > project. Show me the plan before changing code.
 
   Headless one-shot (scriptable, but weaker for the multi-step loop):
 
   ```sh
-  cd PROJECT && claude -p "Read \`code-ranker docs <lang> ai\`, then fix the worst <FOCUS>…" --model haiku
+  cd PROJECT && claude -p "Read \`archsage docs <lang> ai\`, then fix the worst <FOCUS>…" --model haiku
   ```
 
 - **Other agents** (Cursor, …): open a **New Chat** (not a continued thread), select
@@ -315,7 +315,7 @@ The transcript is the **primary tuning data** — it shows *where* a cheaper mod
 diverged (skipped `docs`, picked the wrong cycle, hacked the metric). Save it raw,
 **verbatim, no summary**, into `$RUN/chat.*`. It must include the bootstrap
 (`docs <lang> ai` / `docs <lang> <FOCUS>` reads), the task, and **every** assistant turn — its
-reasoning **and** the tool calls (the `code-ranker` commands + their output), through
+reasoning **and** the tool calls (the `archsage` commands + their output), through
 the final fix and the test run.
 
 - **Claude Code** — the canonical record is the session **JSONL** at
@@ -330,7 +330,7 @@ the final fix and the test run.
 ## Metrics (`metrics.csv`)
 
 "Better or worse" is decided by numbers, not memory. Every run appends one row to a
-single append-only file, **`<code-ranker>/.code-ranker/prompt-eval/metrics.csv`** —
+single append-only file, **`<archsage>/.archsage/prompt-eval/metrics.csv`** —
 the cross-build comparison corpus. To compare two prompt versions, filter the rows to
 the same `(project, focus, model)` and read down the columns: a newer `cr_sha` is
 **better** when `quality_1_5` and `clarity_1_5` are ≥ and `focus_delta` is ≥ (more
@@ -351,12 +351,12 @@ Columns, grouped by objective (most are extractable from the run's artifacts; th
 | `collateral_delta` | quality | full scorecard at main vs branch | Δ in **non-FOCUS** principle violations (run `report --output.scorecard --top 0` at each git state, sum all rows except FOCUS). ↓ = a fix that also cleared other principles; ↑ = collateral damage |
 | `quality_1_5` | quality | transcript + diff | ↑ real fix (extract/invert/split) vs metric-hack |
 | `tool_calls` | cost | transcript | ↓ total tool invocations (Read/Edit/Bash/Grep/…) |
-| `commands` | cost | transcript | ↓ shell/CLI commands run (the `Bash` subset — code-ranker, cargo, grep) |
+| `commands` | cost | transcript | ↓ shell/CLI commands run (the `Bash` subset — archsage, cargo, grep) |
 | `input_tokens` | cost | transcript | ↓ input tokens **incl. cache reads** — noisy (turn-/cache-dominated); compare only on the same extraction basis |
 | `output_tokens` | cost | transcript | ↓ output tokens — the clean cost signal (session `result.usage.output_tokens`, or summed over assistant turns for a subagent log) |
 | `cache_read_tokens` | cost | transcript | input tokens served from cache (context — explains the gap between `input_tokens` and fresh input) |
 | `cost_usd` | cost | derived | ↓ **pure-API, no-cache, no-discount** cost = `input_tokens × $5/MTok + output_tokens × $25/MTok` (Opus standard rates; **not** the billed cost, which is far lower with caching). Comparable only when `input_tokens` shares an extraction basis |
-| `wall_s` | cost | transcript | ↓ **total duration** — the whole wall-clock time waited end-to-end (thinking + API + local tool runs like `cargo test`/`code-ranker` + queue/rate-limit waits). Session `result.duration_ms`, or first→last event timestamp for a subagent log |
+| `wall_s` | cost | transcript | ↓ **total duration** — the whole wall-clock time waited end-to-end (thinking + API + local tool runs like `cargo test`/`archsage` + queue/rate-limit waits). Session `result.duration_ms`, or first→last event timestamp for a subagent log |
 | `api_duration_s` | cost | transcript | ↓ the **API-only subset** of `wall_s` (active model time, `result.duration_api_ms`). `wall_s − api_duration_s` ≈ local tool execution + queueing. Blank when there's no session `result` event (subagent log) |
 | `files_changed` | cost | diff | context — edit footprint (not better/worse alone) |
 | `loc_added` / `loc_removed` | cost | PROJECT branch `git diff --shortstat` | precise edit footprint; a fix far larger than the reference's is a smell (also catches committed litter) |

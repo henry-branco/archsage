@@ -295,9 +295,9 @@ The KISS-friendly project:
 - Has a short README per package that explains in three paragraphs
   what the package does and what its main types are.
 
-## How code-ranker detects KISS violations
+## How archsage detects KISS violations
 
-KISS is qualitative; code-ranker detects its *quantitative shadows*:
+KISS is qualitative; archsage detects its *quantitative shadows*:
 
 | Signal | KISS interpretation |
 |---|---|

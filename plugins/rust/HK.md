@@ -121,12 +121,12 @@ narrowed artificial fan-in, folded same-concern fan-out behind a facade, and
 split any obvious multi-role hub, the hub needs a deeper structural change — pull
 the one playbook that matches the factor still dominating, rather than guessing:
 
-- **fan_in high, callers use disjoint slices of the hub** → `code-ranker docs <lang> ISP`
+- **fan_in high, callers use disjoint slices of the hub** → `archsage docs <lang> ISP`
   (segregate the fat interface into per-audience facets / capability traits).
-- **fan_out high, the hub depends on concretions** → `code-ranker docs <lang> DIP`
+- **fan_out high, the hub depends on concretions** → `archsage docs <lang> DIP`
   (invert: the hub owns the port, the leaf implements it).
-- **the file still mixes 2–3 responsibilities** → `code-ranker docs <lang> SRP`.
-- **a dependant reaches *through* the hub to its collaborators** → `code-ranker docs <lang> LoD`.
+- **the file still mixes 2–3 responsibilities** → `archsage docs <lang> SRP`.
+- **a dependant reaches *through* the hub to its collaborators** → `archsage docs <lang> LoD`.
 
 Each prints a worked, Rust-specific recipe. Read the matching one, apply it, then
 re-measure (Step 5). Fix the simple cases inline; reach for these only when the
@@ -160,7 +160,7 @@ for the *next* file that crosses the line.
 
 This is the exception, not the default. Raise the ceiling only for a NEW,
 genuine hub you have proven irreducible; for everything else, prefer the split.
-<!-- doc:base "How code-ranker surfaces it" -->
+<!-- doc:base "How archsage surfaces it" -->
 
 <!-- doc:base "A workflow: dissecting and splitting a high-HK file" -->
 

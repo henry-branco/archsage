@@ -1,3 +1,15 @@
+ArchSage
+Copyright (c) 2026 the ArchSage contributors
+
+ArchSage is a modified version of code-ranker 5.0.4
+(https://github.com/code-ranker-com/code-ranker). Files throughout the project
+have been changed; FORK.md summarizes the changes and the git history records
+each one. ArchSage is not affiliated with or endorsed by the original project.
+
+The original project's NOTICE follows.
+
+----------------------------------------------------------------------
+
 code-ranker
 Copyright (c) 2026 Roman Fedorov
 

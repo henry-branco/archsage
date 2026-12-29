@@ -1,6 +1,6 @@
 # e2e fixtures & golden snapshots
 
-Nine tiny projects (one per language) exercise the `code-ranker` analyzer in the
+Nine tiny projects (one per language) exercise the `archsage` analyzer in the
 **files** level of the generic graph model, carried per language under
 `languages.<lang>.graphs.files`: nodes of `kind` `"file"` /
 `"external"`, connected by `uses` (flow) and `reexports` / `contains` / `super`
@@ -11,20 +11,20 @@ Each fixture lives **next to its plugin crate** so the sample and the parser tha
 produces it sit together:
 
 ```
-crates/code-ranker-plugins/src/rust/tests/sample/
-crates/code-ranker-plugins/src/python/tests/sample/
-crates/code-ranker-plugins/src/javascript/tests/sample/
-crates/code-ranker-plugins/src/typescript/tests/sample/
-crates/code-ranker-plugins/src/go/tests/sample/
-crates/code-ranker-plugins/src/c/tests/sample/
-crates/code-ranker-plugins/src/cpp/tests/sample/
-crates/code-ranker-plugins/src/csharp/tests/sample/
-crates/code-ranker-plugins/src/markdown/tests/sample/
+crates/archsage-plugins/src/rust/tests/sample/
+crates/archsage-plugins/src/python/tests/sample/
+crates/archsage-plugins/src/javascript/tests/sample/
+crates/archsage-plugins/src/typescript/tests/sample/
+crates/archsage-plugins/src/go/tests/sample/
+crates/archsage-plugins/src/c/tests/sample/
+crates/archsage-plugins/src/cpp/tests/sample/
+crates/archsage-plugins/src/csharp/tests/sample/
+crates/archsage-plugins/src/markdown/tests/sample/
 ```
 
 Each project deliberately contains **both the dependency forms we DO detect and
 the known blind spots**, documented in the source comments and pinned in its
-`code-ranker-report.json`.
+`archsage-report.json`.
 
 ## Why these fixtures exist
 
@@ -58,7 +58,7 @@ can see. Adding coverage means changing a sample's source so the value becomes
 non-trivial, then regenerating its golden (below).
 
 **Per-language metric scope.** The shared generic metric engine
-(`code-ranker-plugins/src/engine/`, parameterized per language by a `Dialect`) does not
+(`archsage-plugins/src/engine/`, parameterized per language by a `Dialect`) does not
 emit every metric for every language, so "every metric" means *every metric the
 engine emits for that language* — and every metric is still guarded by **at least
 one** golden. Known gaps the fixtures cannot fill (the construct is present in each
@@ -90,7 +90,7 @@ file two different ways (the version-skew class of bug). The whole workspace
 therefore pins exactly **one** version of each grammar (`tree-sitter` core plus
 `tree-sitter-{rust,python,javascript,typescript,go}`), shared by the plugins and the
 in-tree metric engines. The `grammar_single_version` test
-(`crates/code-ranker-cli/tests/grammar_single_version.rs`) reads `Cargo.lock` and
+(`crates/archsage-cli/tests/grammar_single_version.rs`) reads `Cargo.lock` and
 fails the build if any of those grammars resolves to more than one version — e.g.
 a stray `=x.y.z` pin, or a new dependency bundling its own copy. The metric
 engines resolve node kinds **by name**, so they stay correct across grammar
@@ -98,29 +98,29 @@ bumps; that is why a single shared version is safe.
 
 ## How it works
 
-- `crates/code-ranker-plugins/src/<lang>/tests/sample/code-ranker.toml` — a self-contained
+- `crates/archsage-plugins/src/<lang>/tests/sample/archsage.toml` — a self-contained
   config (`[plugins].enabled` pinned, `plugins.base.ignore.tests = false` to override the **on-by-default**
   test skipping so test files stay in the graph and the fixture exercises them).
-- `crates/code-ranker-plugins/src/<lang>/tests/sample/code-ranker-report.json` — the **golden**
+- `crates/archsage-plugins/src/<lang>/tests/sample/archsage-report.json` — the **golden**
   JSON report (`schema_version: "5.0"`). The per-language graphs (under
   `languages.<lang>.graphs`) are already relativized to the
   `{target}` placeholder (machine-independent). The header (`generated_at`,
   `command`, `git`, versions, absolute paths, `timings`) is kept frozen /
   anonymized in the committed file, and normalized only at comparison time.
-- `crates/code-ranker-plugins/src/<lang>/tests/sample/code-ranker-check.sarif` — the **golden
+- `crates/archsage-plugins/src/<lang>/tests/sample/archsage-check.sarif` — the **golden
   SARIF** for `check --output-format sarif` on that sample: the fired-rules catalog
   (`tool.driver.rules`), the results, and each result's stable `partialFingerprints`
-  (`codeRankerRuleLocation/v1` = `<rule>:<location>`, line-independent). Everything
+  (`archsageRuleLocation/v1` = `<rule>:<location>`, line-independent). Everything
   is deterministic and `{target}`-relative; the only volatile field is
   `tool.driver.version` (the crate version), blanked on both sides at comparison
   time. The test asserts that field carries the live crate version, then compares
   the rest **character-for-character**.
-- `crates/code-ranker-plugins/src/<lang>/tests/sample/code-ranker-check.codequality.json` —
+- `crates/archsage-plugins/src/<lang>/tests/sample/archsage-check.codequality.json` —
   the **golden Code Quality** (CodeClimate) report for
   `check --output-format codequality`: a flat array of issues, each with a stable
   `fingerprint` (`<rule>:<location>`), `severity`, and `location.path` +
   `lines.begin`. No volatile fields, so it is compared verbatim.
-- `crates/code-ranker-cli/tests/e2e.rs` — the test: runs the binary on each
+- `crates/archsage-cli/tests/e2e.rs` — the test: runs the binary on each
   sample, asserts the volatile header fields changed, normalizes them to a
   canonical value on both sides, and compares the whole structure
   **character-for-character** (100% match required). The same file also holds the
@@ -132,35 +132,35 @@ bumps; that is why a single shared version is safe.
   (a graph-scope `agg(…)` lands in `stats`), and `functions_level_is_opt_in` (the
   `functions` level is absent by default and present with per-function nodes when
   `[plugins.base.levels] functions` is on).
-- `crates/code-ranker-cli/src/plugin/mod.rs` — `every_registered_plugin_has_committed_goldens`:
+- `crates/archsage-cli/src/plugin/mod.rs` — `every_registered_plugin_has_committed_goldens`:
   a guard unit test driven by the **plugin registry** (the single source of truth for
   which languages exist). It asserts every registered plugin ships *both* goldens
-  (`code-ranker-report.json`, `code-ranker-check.sarif`, and
-  `code-ranker-check.codequality.json`), so adding a new language
+  (`archsage-report.json`, `archsage-check.sarif`, and
+  `archsage-check.codequality.json`), so adding a new language
   fails the build until its fixtures are committed — the gap can't slip through by
   simply lacking an e2e case.
 
 ```sh
-cargo test -p code-ranker --test e2e    # verify against the committed goldens
+cargo test -p archsage --test e2e    # verify against the committed goldens
 ```
 
 ## Regenerating the goldens
 
 After an intentional analyzer change, regenerate each language's golden by
-running `code-ranker report` on its sample with the sample's own config. Build the
+running `archsage report` on its sample with the sample's own config. Build the
 binary first; the Rust sample resolves its crates from the warm cargo cache, so
 analysis stays offline:
 
 ```sh
-cargo build -p code-ranker
+cargo build -p archsage
 export CARGO_NET_OFFLINE=true
-bin=target/debug/code-ranker
+bin=target/debug/archsage
 
 for lang in rust python javascript typescript go; do
-  dir="crates/code-ranker-plugins/src/$lang/tests/sample"
+  dir="crates/archsage-plugins/src/$lang/tests/sample"
   "$bin" report "$dir" \
-    --config "$dir/code-ranker.toml" \
-    --output.json.path="$dir/code-ranker-report.json"
+    --config "$dir/archsage.toml" \
+    --output.json.path="$dir/archsage-report.json"
 done
 ```
 
@@ -172,11 +172,11 @@ fields — before committing:
 
 ```sh
 for lang in rust python javascript typescript go; do
-  f="crates/code-ranker-plugins/src/$lang/tests/sample/code-ranker-report.json"
+  f="crates/archsage-plugins/src/$lang/tests/sample/archsage-report.json"
   python3 - "$f" "$PWD" "$HOME" <<'PY'
 import sys, json
 path, repo, home = sys.argv[1:4]
-text = open(path).read().replace(repo, "/home/user/code-ranker").replace(home, "/home/user")
+text = open(path).read().replace(repo, "/home/user/archsage").replace(home, "/home/user")
 d = json.loads(text)
 d["generated_at"] = "1970-01-01T00:00:00Z"
 if "git" in d:
@@ -196,14 +196,14 @@ no machine-specific paths), so they need no anonymization — `check` exits non-
 the sample has violations, which is expected, so ignore the exit code:
 
 ```sh
-cargo build -p code-ranker
+cargo build -p archsage
 export CARGO_NET_OFFLINE=true
-bin=target/debug/code-ranker
+bin=target/debug/archsage
 
 for lang in rust python javascript typescript go; do
-  dir="crates/code-ranker-plugins/src/$lang/tests/sample"
-  "$bin" check "$dir" --config "$dir/code-ranker.toml" \
-    --output-format sarif > "$dir/code-ranker-check.sarif" || true
+  dir="crates/archsage-plugins/src/$lang/tests/sample"
+  "$bin" check "$dir" --config "$dir/archsage.toml" \
+    --output-format sarif > "$dir/archsage-check.sarif" || true
 done
 ```
 
@@ -216,9 +216,9 @@ Same shape, fully deterministic (no volatile fields), so compared verbatim:
 
 ```sh
 for lang in rust python javascript typescript go; do
-  dir="crates/code-ranker-plugins/src/$lang/tests/sample"
-  "$bin" check "$dir" --config "$dir/code-ranker.toml" \
-    --output-format codequality > "$dir/code-ranker-check.codequality.json" || true
+  dir="crates/archsage-plugins/src/$lang/tests/sample"
+  "$bin" check "$dir" --config "$dir/archsage.toml" \
+    --output-format codequality > "$dir/archsage-check.codequality.json" || true
 done
 ```
 
@@ -227,7 +227,7 @@ done
 Every project contains a file-to-file dependency cycle (`a ⇄ b`), an external
 dependency, and a test file.
 
-### Rust (`crates/code-ranker-plugins/src/rust/tests/sample/`)
+### Rust (`crates/archsage-plugins/src/rust/tests/sample/`)
 
 **Metric coverage** (`src/complex.rs`): a dependency-free file built solely to
 surface the per-function metrics with real values — nested branches
@@ -301,7 +301,7 @@ is reached only via `mod macros;` (a `Contains`, excluded from fan_in), so it
 has no information-flow inbound edge. Integration tests under `tests/` are a
 separate target kind that is not analyzed at all.
 
-### Python (`crates/code-ranker-plugins/src/python/tests/sample/`)
+### Python (`crates/archsage-plugins/src/python/tests/sample/`)
 
 Detected: `import`, dotted (`import os.path`), `as`, `from … import`, relative
 (`from .`, `from .c`), grouped, star `*`, and — importantly — an **import inside a
@@ -310,7 +310,7 @@ function** (`base64`).
 Not detected: dynamic/string-based imports — `importlib.import_module("…")`,
 `__import__("…")`, `eval("…")` (the `xml`/`csv`/`hashlib` modules are absent).
 
-### JavaScript (`crates/code-ranker-plugins/src/javascript/tests/sample/`)
+### JavaScript (`crates/archsage-plugins/src/javascript/tests/sample/`)
 
 Detected: `import` (named/namespace/default/side-effect), `export … from`
 (re-export), `require()` both local and external, extension and `index.*`
@@ -319,7 +319,7 @@ resolution.
 Not detected: dynamic `import("./dynamic.js")` (`dynamic.js` is an orphan);
 `require(variable)` with a computed argument.
 
-### TypeScript (`crates/code-ranker-plugins/src/typescript/tests/sample/`)
+### TypeScript (`crates/archsage-plugins/src/typescript/tests/sample/`)
 
 Detected: import without extension, `import type` (deduped with the value import
 into a single edge), the `@/` alias → source root, `export * from`, external

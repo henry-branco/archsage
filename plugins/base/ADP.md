@@ -61,7 +61,7 @@ The structural shape becomes load-bearing. Refactoring it
 happens.
 
 Detecting cycles **early**, while they are 2-module or 3-module
-SCCs, makes them cheap to fix. Code Ranker's `module-call-cycle` and
+SCCs, makes them cheap to fix. ArchSage's `module-call-cycle` and
 related rules exist exactly for this reason.
 
 ## Module-level cycles
@@ -86,7 +86,7 @@ import a.A
 public type B { a: optional A }
 ```
 
-This compiles. The compiler does not flag it. Code Ranker does.
+This compiles. The compiler does not flag it. ArchSage does.
 
 ## Common cycle shapes
 
@@ -262,7 +262,7 @@ Cycle broken. `contract` is the leaf both `metrics` and
 ## Cycles in import vs cycles in calls
 
 **Import cycle (module-level Uses cycle)**: module `A` imports a
-type from module `B` and vice versa. Compiles fine, but Code Ranker
+type from module `B` and vice versa. Compiles fine, but ArchSage
 flags it. Often easy to break by extracting types into a leaf
 module — no actual code change to logic.
 
@@ -272,7 +272,7 @@ runtime cycle. It is sometimes legitimate (recursion across modules),
 but usually means the modules' responsibilities are entangled and
 should be re-aligned.
 
-Code Ranker distinguishes the two: `module-call-cycle` is Critical;
+ArchSage distinguishes the two: `module-call-cycle` is Critical;
 import-only cycles are Medium/Low depending on size.
 
 ## ADP at the package level
@@ -298,15 +298,15 @@ Bigger picture: a multi-package project passes ADP when:
 - The package-level DAG is **shallow** — flat layouts (one or two
   layers of packages, not a deep tower) are preferable.
 
-## How code-ranker detects ADP violations
+## How archsage detects ADP violations
 
-Code Ranker's primary purpose includes ADP enforcement:
+ArchSage's primary purpose includes ADP enforcement:
 
 | Signal | Rule |
 |---|---|
 | SCC of size > 1 on module-level `Uses`/`Reexports` edges | `prelude-sibling-cycle`, `outbox-layering`, structural-cycle-report (general) |
 | SCC of size > 1 on module-level call graph | `module-call-cycle` (Critical) |
-| Package-level cycle | Reported by Code Ranker's analysis (currently 0 on cyberfabric-core) |
+| Package-level cycle | Reported by ArchSage's analysis (currently 0 on cyberfabric-core) |
 | Layer violation (`libs/*` depends on `modules/*`) | Flagged in cross-package analysis report |
 
 Existing rule cross-references:

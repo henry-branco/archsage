@@ -1,6 +1,6 @@
-# Customizing code-ranker — metrics, aggregates, thresholds & report views
+# Customizing archsage — metrics, aggregates, thresholds & report views
 
-Almost everything code-ranker reports is **data, not code**: you can add metrics,
+Almost everything archsage reports is **data, not code**: you can add metrics,
 aggregate them, retune thresholds, and reshape the report's columns / card /
 stats lists — all from TOML, no recompilation, no Rust.
 
@@ -13,7 +13,7 @@ There are two places config lives — know which one you want:
 
 | Layer | File | Who edits it | What it controls |
 |---|---|---|---|
-| **Project** | `code-ranker.toml` (in your repo) | you, per project | `[plugins]` (active set), `[plugins.<lang>]` / `[plugins.base]` per-language config (`[metrics]`, `[rules]`, `[ignore]`, `[levels]`, `[principles]`, `[report]`, …), global `[output]` / `[templates]` |
+| **Project** | `archsage.toml` (in your repo) | you, per project | `[plugins]` (active set), `[plugins.<lang>]` / `[plugins.base]` per-language config (`[metrics]`, `[rules]`, `[ignore]`, `[levels]`, `[principles]`, `[report]`, …), global `[output]` / `[templates]` |
 | **Language** | `<lang>.toml` (shipped in the binary) | a language plugin author | the node-kind vocabulary, principles, and the **report list overrides** (`[report]`) |
 
 Custom metrics and thresholds are **project** config (runtime). The report
@@ -27,7 +27,7 @@ the complete flag ↔ config-key map — see
 
 ---
 
-## 1. Project config (`code-ranker.toml`)
+## 1. Project config (`archsage.toml`)
 
 ### 1.1 Custom node metrics — `[plugins.base.metrics.<key>]`
 
@@ -39,7 +39,7 @@ shown.
 
 > **It is not added to the default table `columns` or card.** Those lists come
 > from the metric catalog plus a `[report]` override. To show your metric as a
-> column / card number, add it with a **`[plugins.base.report]`** in `code-ranker.toml`
+> column / card number, add it with a **`[plugins.base.report]`** in `archsage.toml`
 > (§1.6) — `[plugins.base.report] columns = { add = ["tsr"] }`.
 
 ```toml
@@ -163,22 +163,22 @@ tooltip / `formula_pretty` fields (§1.1), a `check` threshold on `tsr` (§1.4),
 `TSR` Prompt-Generator principle (§1.7) — so the one file demonstrates every feature
 in this guide.
 
-Run it. With no `--output.*.path`, artifacts land in the default `.code-ranker/`
+Run it. With no `--output.*.path`, artifacts land in the default `.archsage/`
 directory (git-ignored), named `<timestamp>-<git-hash>.{json,html}`:
 
 ```sh
-# from the repo root — JSON snapshot + the HTML viewer into .code-ranker/
-code-ranker report . --config docs/customization/custom-field-example.toml --output.json --output.html
+# from the repo root — JSON snapshot + the HTML viewer into .archsage/
+archsage report . --config docs/customization/custom-field-example.toml --output.json --output.html
 
 # gate on the custom-metric threshold (exits non-zero on a breach):
-code-ranker check . --config docs/customization/custom-field-example.toml
+archsage check . --config docs/customization/custom-field-example.toml
 
 # triage scorecard ranked by the custom `tsr` metric (warning tier, worst file):
-code-ranker report . --config docs/customization/custom-field-example.toml \
+archsage report . --config docs/customization/custom-field-example.toml \
   --output.scorecard --focus tsr --severity warning --top 1
 
 # or send the JSON to an explicit path / stdout:
-code-ranker report . --config docs/customization/custom-field-example.toml --output.json.path=-
+archsage report . --config docs/customization/custom-field-example.toml --output.json.path=-
 ```
 
 The JSON `stats` block carries the aggregate:
@@ -268,7 +268,7 @@ wins over it. See [config-resolution.md](config-resolution.md) for the full prec
 
 A custom metric lands in the JSON and node popup but **not** in the
 default table columns, card, or stats — those lists come from the metric catalog.
-Add a `[plugins.base.report]` (or `[plugins.<lang>.report]`) to your `code-ranker.toml`
+Add a `[plugins.base.report]` (or `[plugins.<lang>.report]`) to your `archsage.toml`
 to patch them. It uses exactly the **list-override DSL** described in §2.1
 (`add` / `remove` / `replace` / `after` / `before` / `prepend` / `clear`), layered
 on top of the catalog **and** the active language's own built-in `[report]`:
@@ -319,10 +319,10 @@ the **same id** as a plugin principle overrides it; a new id appends. Run it:
 
 ```sh
 # scorecard narrowed to the metric, warning tier, worst file:
-code-ranker report . --config code-ranker.toml --output.scorecard --focus tsr --severity warning --top 1
+archsage report . --config archsage.toml --output.scorecard --focus tsr --severity warning --top 1
 
 # or generate the refactoring prompt for that metric:
-code-ranker report . --plugins <lang> --config code-ranker.toml --prompt tsr --top 1
+archsage report . --plugins <lang> --config archsage.toml --prompt tsr --top 1
 ```
 
 For the `--severity` counts to be meaningful the metric should carry `warning` /
@@ -408,7 +408,7 @@ is_test_file = 'name.endsWith("_tests.rs") || path.contains("/tests/")'
 Each fired check is a `check.<id>` rule in every output format (human, JSON,
 GitHub annotations, SARIF, Code Quality) and counts toward the gate's exit code,
 exactly like a threshold or cycle violation. The snippets above are
-copy-pasteable into a project `code-ranker.toml` as-is.
+copy-pasteable into a project `archsage.toml` as-is.
 
 > **What a check can't see.** The predicate reads the node's *measured values*,
 > its *path*, and its *graph edges* — but not source text. So rules about
@@ -487,7 +487,7 @@ sort / summary lists); `card` drives the node card's featured numbers; `stats`
 patches the aggregate keys averaged into the JSON `stats` block; `size` and
 `filter` drive the SVG map's circle-size modes and node filters (§3).
 
-> The **same `[report]` section works in the project `code-ranker.toml`** (§1.6) —
+> The **same `[report]` section works in the project `archsage.toml`** (§1.6) —
 > the patches layer: catalog → language built-in `[report]` → `[plugins.base.report]`
 > → `[plugins.<lang>.report]`. A plugin author sets the language defaults; a project
 > tweaks them on top without forking the plugin.
@@ -556,7 +556,7 @@ custom check    [plugins.base.rules.checks.ID] when="<CEL bool>" message="…"  
   helpers       [plugins.base.rules.defs] name="<cel expr>"  expanded into when (reuse; a helper may use an earlier one)
 list patch      key = { clear=true, remove=[..], replace={old="new"},
                         after={anchor=[..]}, before={anchor=[..]}, prepend=[..], add=[..] }
-report views    [plugins.base.report] columns|card|stats = <list patch>   (works in <lang>.toml AND under [plugins.*] in code-ranker.toml)
+report views    [plugins.base.report] columns|card|stats = <list patch>   (works in <lang>.toml AND under [plugins.*] in archsage.toml)
 map controls    [plugins.base.report] size|filter = <list patch>   (SVG circle-size modes / node filters; built-ins sloc,hk / cycle)
 principle          [plugins.base.principles.ID] sort_metric="k" title="…" prompt="…"   (scorecard --focus k / prompt)
 ```

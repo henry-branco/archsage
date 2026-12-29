@@ -1,18 +1,18 @@
-# Why structure matters — the evidence behind code-ranker
+# Why structure matters — the evidence behind archsage
 
-This document is the **evidence base and rationale** for the signals code-ranker
+This document is the **evidence base and rationale** for the signals archsage
 measures. The product's premise is simple:
 
 > Structural badness is not an aesthetic problem. It is **compound interest on
 > speed and risk** — the longer it is ignored, the more every future change costs
-> and the more defects accumulate. code-ranker measures the structural signals
+> and the more defects accumulate. archsage measures the structural signals
 > (dependency cycles, coupling/Henry-Kafura, complexity, size) that **predict
 > where it will hurt**, so a team can pay the debt down deliberately and early
 > instead of paying for a crisis later.
 
 Below is the empirical support for that premise — peer-reviewed studies,
 foundational books, and industry research — organized by the three signal
-families code-ranker reports. It is written to be **honest**: most of the
+families archsage reports. It is written to be **honest**: most of the
 evidence is observational/correlational, and there is a real, well-documented
 **size-confound** critique that we present at full strength (§4) because it
 directly shapes how the tool's own numbers should be read.
@@ -43,7 +43,7 @@ settled fact.
    complexity**, and at **method** granularity — not in file-level cyclomatic
    complexity "on its own."
 4. **No universal threshold generalizes across projects** (Microsoft study,
-   §3) — which is *why* code-ranker calibrates thresholds per project and emits a
+   §3) — which is *why* archsage calibrates thresholds per project and emits a
    **shortlist for human review**, not an automated verdict.
 5. **Causation is not established.** These are leading indicators / proxies, not
    proof. We say so plainly, and the product reflects it (human-in-the-loop).
@@ -52,7 +52,7 @@ settled fact.
 
 ## 1. Dependency cycles (ADP) → more defects, more change
 
-The Acyclic Dependencies Principle is the highest-priority signal code-ranker
+The Acyclic Dependencies Principle is the highest-priority signal archsage
 surfaces. The evidence that cyclic code is worse is specific and quantified.
 
 ### Oyetoyan, Cruzes & Conradi (2013) — defect profile
@@ -112,7 +112,7 @@ cadence.
 
 ## 2. Coupling / Henry-Kafura → defects and change effort
 
-code-ranker's headline coupling metric is **HK = `sloc × (fan_in × fan_out)²`**.
+archsage's headline coupling metric is **HK = `sloc × (fan_in × fan_out)²`**.
 This is, almost verbatim, the Henry-Kafura information-flow metric — so the
 original validation of that metric is unusually direct evidence for the tool.
 
@@ -198,7 +198,7 @@ faults/effort) has decades of broad support; the **specific
 `length × (fan_in × fan_out)²` formula does not** — it is beaten by LOC/branch
 counts in the one strong independent test, its squaring is arbitrary, and it
 **reads zero whenever fan-in or fan-out is zero** (so it is silent on pure
-sources and sinks — a real limitation of the value code-ranker computes). Lean on
+sources and sinks — a real limitation of the value archsage computes). Lean on
 cycles and on coupling *as a class* (CBO, propagation cost, DORA); treat HK as a
 useful, cheap ranking heuristic, not an independently validated law.
 
@@ -319,7 +319,7 @@ as complexity metrics alone, with recall ~10 points higher.
   DOI: <https://doi.org/10.1145/1134285.1134349> ·
   <https://www.st.cs.uni-saarland.de/publications/details/nagappan-icse-2006/>
 
-### Metric definitions code-ranker relies on
+### Metric definitions archsage relies on
 
 - **Cyclomatic complexity** — T. J. McCabe. "A Complexity Measure." *IEEE TSE*
   SE-2(4):308–320, 1976. DOI: <https://doi.org/10.1109/TSE.1976.233837>
@@ -357,7 +357,7 @@ as complexity metrics alone, with recall ~10 points higher.
 ## 4. The size-confound critique (disclosed at full strength)
 
 This is the most important honesty point, and it bears **directly** on how
-code-ranker's own per-file numbers should be read.
+archsage's own per-file numbers should be read.
 
 - **Jay et al. (2009)** — the largest study (~1.2 million source files). At the
   file level, cyclomatic complexity and LOC correlate with **Pearson r up to
@@ -400,7 +400,7 @@ code-ranker's own per-file numbers should be read.
   28(7):589–618, 2016.
   Preprint: <https://aserebre.win.tue.nl/Landman2015-ccsloc-jsep2015-preprint.pdf>
 
-**Implication for code-ranker:** because the tool reports metrics **per file**,
+**Implication for archsage:** because the tool reports metrics **per file**,
 its `cyclomatic` and `loc` columns will be **highly correlated** — file-level
 cyclomatic complexity carries little signal "on its own." The independent,
 defensible signal lives in: **dependency cycles, Henry-Kafura coupling, and
@@ -489,10 +489,10 @@ used at all, pair it with these caveats.
 
 ---
 
-## 6. What this means for code-ranker's design
+## 6. What this means for archsage's design
 
 The evidence does not just justify the product — it *constrains* it, and
-code-ranker's design already reflects that:
+archsage's design already reflects that:
 
 1. **Lead with cycles and coupling.** They are the best-supported signals and the
    product's genuine differentiator. ADP is treated as the top-priority smell.
@@ -505,10 +505,10 @@ code-ranker's design already reflects that:
    (§4). The tool reports both, but the independent signal is in cognitive
    complexity, coupling, and cycles — not file cyclomatic "on its own."
 3. **Calibrate, don't decree.** No universal threshold generalizes across
-   projects (Nagappan et al. 2006). code-ranker calibrates `info`/`warning`
+   projects (Nagappan et al. 2006). archsage calibrates `info`/`warning`
    thresholds per project rather than hardcoding magic numbers.
 4. **Human-in-the-loop, by design.** Because these are correlational proxies, not
-   proof, code-ranker emits a **ranked shortlist for human or AI-agent review** —
+   proof, archsage emits a **ranked shortlist for human or AI-agent review** —
    not an automated verdict. A high HK can be a legitimate coordinator; a cycle
    can be deliberate. The tool points; a human decides.
 5. **Don't over-claim.** Avoid the "100× to fix later" curve and unqualified

@@ -10,7 +10,7 @@
 #
 # Build:
 #   docker buildx build --platform linux/amd64,linux/arm64 \
-#     --build-arg VERSION=0.1.0-alpha.8 -t fedoroff/code-ranker .
+#     --build-arg VERSION=0.1.0-alpha.8 -t archsage .
 
 FROM debian:bookworm-slim AS downloader
 
@@ -26,15 +26,15 @@ RUN case "$TARGETARCH" in \
       arm64) RUST_ARCH=aarch64-unknown-linux-gnu ;; \
       *) echo "unsupported TARGETARCH=$TARGETARCH" && exit 1 ;; \
     esac && \
-    curl -fsSL "https://github.com/code-ranker-com/code-ranker/releases/download/v${VERSION}/code-ranker-${RUST_ARCH}.tar.xz" | tar -xJC /tmp && \
-    install -m 0755 "/tmp/code-ranker-${RUST_ARCH}/code-ranker" /usr/local/bin/code-ranker
+    curl -fsSL "https://github.com/henry-branco/archsage/releases/download/v${VERSION}/archsage-${RUST_ARCH}.tar.xz" | tar -xJC /tmp && \
+    install -m 0755 "/tmp/archsage-${RUST_ARCH}/archsage" /usr/local/bin/archsage
 
 FROM gcr.io/distroless/cc-debian12
 
-LABEL org.opencontainers.image.source="https://github.com/code-ranker-com/code-ranker"
+LABEL org.opencontainers.image.source="https://github.com/henry-branco/archsage"
 LABEL org.opencontainers.image.description="Polyglot structural-analysis platform"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
-COPY --from=downloader /usr/local/bin/code-ranker /usr/local/bin/code-ranker
+COPY --from=downloader /usr/local/bin/archsage /usr/local/bin/archsage
 
-ENTRYPOINT ["/usr/local/bin/code-ranker"]
+ENTRYPOINT ["/usr/local/bin/archsage"]

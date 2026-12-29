@@ -43,6 +43,6 @@ For each high-fan-in module:
   split it so each caller depends only on what it uses
   (see [ISP](ISP.md)). This lowers fan-in on each
   resulting piece and shrinks the blast radius of a change.
-<!-- doc:base "How code-ranker surfaces it" -->
+<!-- doc:base "How archsage surfaces it" -->
 <!-- doc:base "Related principles" -->
 <!-- doc:base "References" -->

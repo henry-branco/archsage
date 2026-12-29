@@ -1,0 +1,23 @@
+[package]
+name = "archsage-plugin-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "ArchSage plugin contract: the generic entity/relation model + the LanguagePlugin trait. Zero dependency on other archsage crates."
+
+# IMPORTANT: this crate is the FOUNDATION. It must NOT depend on any other
+# archsage crate, and it re-exports nothing — everyone else depends on it.
+[dependencies]
+anyhow = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+# The merged plugin config is surfaced as a `toml::Table` (`LanguagePlugin::config`);
+# `inventory` powers the self-registering plugin registry (`registry()`). Both are
+# third-party crates — the "foundation" rule forbids depending on other archsage
+# crates, not external ones.
+toml = { workspace = true }
+inventory = { workspace = true }

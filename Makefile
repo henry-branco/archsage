@@ -12,7 +12,7 @@ test:
 # and compare its JSON report against the committed golden. Refresh goldens with
 # `bash samples/regen.sh` after an intentional change.
 e2e:
-	cargo test -p code-ranker --test e2e
+	cargo test -p archsage --test e2e
 
 clippy:
 	cargo clippy --workspace --all-targets -- -D warnings
@@ -44,10 +44,10 @@ machete-fix:
 
 lint: fmt-check clippy machete lint-md
 
-# Dogfood: run code-ranker's own gate on this repo (the thresholds + cycle rules
-# in code-ranker.toml). Part of `make all`, so a regression here fails the build.
+# Dogfood: run archsage's own gate on this repo (the thresholds + cycle rules
+# in archsage.toml). Part of `make all`, so a regression here fails the build.
 self-check:
-	cargo run -q -p code-ranker -- check .
+	cargo run -q -p archsage -- check .
 
 # Coverage floor: fail if workspace line coverage drops below 90%. Part of
 # `make all`. Needs cargo-llvm-cov (`cargo install cargo-llvm-cov`).
@@ -66,6 +66,9 @@ clean:
 	cargo clean
 
 # --- Release plumbing --------------------------------------------------------
+#
+# NOTE: the workflows these targets rely on are off — see
+# .github/release-workflows/README.md.
 #
 #   make bump VERSION=0.1.0-alpha.12      # edit configs + cargo build (no commit)
 #                                         # → review `git diff`, commit yourself
@@ -115,13 +118,13 @@ bump:
 	  LC_ALL=C sed -i '' "s/$$CURRENT/$(VERSION)/g" Cargo.toml README.md; \
 	  RE=$$(printf '%s' "$$CURRENT" | sed 's/[.]/\\./g'); \
 	  for f in $$(grep -rlF "$$CURRENT" docs AGENTS.md CLAUDE.md plugins 2>/dev/null || true); do \
-	    LC_ALL=C sed -i '' -E "/code-ranker|--version/ s/$$RE/$(VERSION)/g" "$$f" && echo "  ✓ fixed doc version refs in $$f"; \
+	    LC_ALL=C sed -i '' -E "/archsage|--version/ s/$$RE/$(VERSION)/g" "$$f" && echo "  ✓ fixed doc version refs in $$f"; \
 	  done
 	cargo build --workspace
 	@echo
-	@echo "  remaining stale version mentions in docs (auto-fix only touches code-ranker/--version lines):"
-	@hits=$$(grep -rnE -- '--version[ =]+v?[0-9]+\.[0-9]+\.[0-9]+|[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)|code-ranker[@:" ]+v?[0-9]+\.[0-9]+\.[0-9]+' docs README.md AGENTS.md CLAUDE.md plugins 2>/dev/null | grep -vF "$(VERSION)" || true); \
-	  if [ -n "$$hits" ]; then echo "$$hits" | sed 's/^/      /'; echo "      ^ not at $(VERSION) — review (bare numbers off code-ranker/--version lines are left alone on purpose)"; else echo "      (none — all at $(VERSION))"; fi
+	@echo "  remaining stale version mentions in docs (auto-fix only touches archsage/--version lines):"
+	@hits=$$(grep -rnE -- '--version[ =]+v?[0-9]+\.[0-9]+\.[0-9]+|[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)|archsage[@:" ]+v?[0-9]+\.[0-9]+\.[0-9]+' docs README.md AGENTS.md CLAUDE.md plugins 2>/dev/null | grep -vF "$(VERSION)" || true); \
+	  if [ -n "$$hits" ]; then echo "$$hits" | sed 's/^/      /'; echo "      ^ not at $(VERSION) — review (bare numbers off archsage/--version lines are left alone on purpose)"; else echo "      (none — all at $(VERSION))"; fi
 	@echo
 	@echo "  ✓ bumped to $(VERSION) — review and commit:"
 	@echo "      git diff --stat && git add -A && git commit -m 'release v$(VERSION)'"
@@ -141,14 +144,14 @@ release:
 	  git push origin v$$VERSION; \
 	  echo; \
 	  echo "  ✓ tag v$$VERSION pushed — Verify is running (nothing published yet)"; \
-	  echo "  → watch:   gh run list --repo code-ranker-com/code-ranker --limit 6"; \
+	  echo "  → watch:   gh run list --repo henry-branco/archsage --limit 6"; \
 	  echo "  → release: make publish   (only after Verify is green)"
 
 publish:
 	@VERSION=$$(grep -E '^version = "' Cargo.toml | head -1 | sed -E 's/version = "(.*)"/\1/'); \
 	  echo "dispatching Release for v$$VERSION (crates=$${CRATES:-true} pypi=$${PYPI:-true} docker=$${DOCKER:-true} github_release=$${GITHUB_RELEASE:-true})"; \
-	  gh workflow run publish.yml --repo code-ranker-com/code-ranker \
+	  gh workflow run publish.yml --repo henry-branco/archsage \
 	    -f version="$$VERSION" \
 	    -f crates="$${CRATES:-true}" -f pypi="$${PYPI:-true}" \
 	    -f docker="$${DOCKER:-true}" -f github_release="$${GITHUB_RELEASE:-true}"; \
-	  echo "  ✓ dispatched — watch: gh run list --repo code-ranker-com/code-ranker --limit 6"
+	  echo "  ✓ dispatched — watch: gh run list --repo henry-branco/archsage --limit 6"

@@ -1,6 +1,6 @@
 # Templates — the docs corpus, prompt scaffolding & rendering
 
-Everything code-ranker emits as **prose** — the principle/metric docs it links from
+Everything archsage emits as **prose** — the principle/metric docs it links from
 findings, and the AI fix-prompts the Prompt Generator builds — is **data, not
 code**, assembled from a small set of templates. This page is the single reference
 for that system: where the source lives, how layers compose, how the binary embeds
@@ -19,7 +19,7 @@ and overrides them, and the CLI surface that prints a prompt or a doc directly.
 | Family | What it is | Source today | Rendered by |
 |---|---|---|---|
 | **Docs corpus** | per-principle / per-metric Markdown (`SRP.md`, `HK.md`, …) | `plugins/<lang>/<ID>.md` | embedded in the binary (§3) and addressed by `doc_url`; no longer served live (§5) |
-| **Prompt scaffolding** | the framing prose around a principle in an AI prompt (intro, task protocol, …) | `code-ranker-graph/metrics/prompt.md` → `PromptTemplate` | `compose_prompt` (CLI), `composePrompt` (viewer) |
+| **Prompt scaffolding** | the framing prose around a principle in an AI prompt (intro, task protocol, …) | `archsage-graph/metrics/prompt.md` → `PromptTemplate` | `compose_prompt` (CLI), `composePrompt` (viewer) |
 
 They are converging on **one composition engine** (§4) and one override mechanism
 (§6), so this page covers both.
@@ -31,14 +31,14 @@ They are converging on **one composition engine** (§4) and one override mechani
 ### 2.1 Resolution & the `base/` fallback ✅
 
 A finding links its principle/metric doc via a principle's `doc_url`, resolved in
-[`specs.rs`](../crates/code-ranker-plugins/src/config/specs.rs):
+[`specs.rs`](../crates/archsage-plugins/src/config/specs.rs):
 
 ```
 doc_url = {doc_base}/{doc_lang}/{id}.md   for the ids a language OVERRIDES
         = {doc_base}/base/{id}.md         otherwise  (the shared fallback corpus)
 ```
 
-- `doc_base` — common, in plugins [`defaults.toml`](../crates/code-ranker-plugins/src/defaults.toml).
+- `doc_base` — common, in plugins [`defaults.toml`](../crates/archsage-plugins/src/defaults.toml).
 - `doc_lang` + `doc_overrides` — per `<lang>.toml`. `doc_overrides = "*"` → full own
   corpus (rust / python / typescript); `["SRP", …]` → only those ids; absent → every
   doc falls back to `base/` (go / c / cpp / csharp / markdown).
@@ -104,9 +104,9 @@ Cargo models crates as a DAG; a dependency cycle between crates does not compile
 ## 3. Embedding in the binary ✅
 
 The corpus is embedded into the binary at build time (dependency-free — a
-[`build.rs`](../crates/code-ranker-cli/build.rs) walks `plugins/**/*.md` and
+[`build.rs`](../crates/archsage-cli/build.rs) walks `plugins/**/*.md` and
 generates an `include_str!`-backed `CORPUS` slice; see
-[`templates.rs`](../crates/code-ranker-cli/src/templates.rs)), so the tool can
+[`templates.rs`](../crates/archsage-cli/src/templates.rs)), so the tool can
 **use the doc text itself**, not only link a URL:
 
 - inline a principle / its `remediation` text into an AI prompt instead of
@@ -130,7 +130,7 @@ logic exists exactly once:
    `PromptTemplate` (§8).
 
 It builds on the existing `{key}` interpolation in
-[`checks/text.rs`](../crates/code-ranker-graph/src/checks/text.rs) (`render_message`:
+[`checks/text.rs`](../crates/archsage-graph/src/checks/text.rs) (`render_message`:
 `{path}`, `{name}`, `{stem}`, plus any node attribute) — the most developed
 substitution primitive already in the tree.
 
@@ -138,7 +138,7 @@ substitution primitive already in the tree.
 
 ## 5. Publishing to GitHub Pages — removed
 
-Corpus publishing to GitHub Pages (and the `code-ranker docs` subcommand that
+Corpus publishing to GitHub Pages (and the `archsage docs` subcommand that
 composed the corpus to disk) has been **removed**. The corpus is no longer served
 over a URL; it lives only **embedded in the binary** (§3) and is reached through
 the `docs <lang> <ID>` command / inline prompt text. The Pages workflow still publishes the HTML
@@ -160,7 +160,7 @@ HK = "custom-hk.md"          # use ./custom-hk.md as plugins/base/HK.md
 or inline on the command line:
 
 ```bash
-code-ranker report . --config templates.languages.base.HK=custom-hk.md
+archsage report . --config templates.languages.base.HK=custom-hk.md
 ```
 
 - The key namespace is `[templates.languages.<lang>.<ID>]`; the value is a path to
@@ -169,10 +169,10 @@ code-ranker report . --config templates.languages.base.HK=custom-hk.md
   normal composition (§2.3) runs on top — so overriding `base.HK` flows through into
   every language that inherits it.
 - It layers through the same `deep_merge` as the rest of the config (built-in
-  defaults ⊕ project `code-ranker.toml` ⊕ inline `--config`); see
+  defaults ⊕ project `archsage.toml` ⊕ inline `--config`); see
   [config-resolution.md](customization/config-resolution.md). The CLI-inline form
   adds a `templates.` prefix branch alongside the existing `rules.thresholds.` one in
-  [`config/load/overrides.rs`](../crates/code-ranker-cli/src/config/load/overrides.rs).
+  [`config/load/overrides.rs`](../crates/archsage-cli/src/config/load/overrides.rs).
 - Resolution per fragment: a `templates.languages.<lang>.<ID>` override is the
   **final doc** (served verbatim, no compose); a `templates.languages.base.<ID>`
   override substitutes the base fragment and composition (§2.3) runs on top, so it
@@ -193,10 +193,10 @@ write it to **stdout**, then exit — no HTML/JSON artifacts.
 
 ```bash
 # "give me the HK prompt" → prints it immediately
-code-ranker report . --plugins <lang> --prompt HK
+archsage report . --plugins <lang> --prompt HK
 
 # narrow the ranked modules it lists
-code-ranker report . --plugins <lang> --prompt HK --top 5 --focus-path src/engine
+archsage report . --plugins <lang> --prompt HK --top 5 --focus-path src/engine
 ```
 
 - `<ID>` is a principle id (`HK`, `ADP`, `SRP`, …) or a metric key; unknown ids fail
@@ -208,7 +208,7 @@ code-ranker report . --plugins <lang> --prompt HK --top 5 --focus-path src/engin
   link.
 - It is the explicit, name-it-yourself, print-to-stdout path — the quick "show me HK"
   path — and (being a standalone dump) accepts any `--top N` to widen the ranked module
-  list. Redirect to a file when you need an artifact: `code-ranker report . --plugins <lang> --prompt HK > prompt.md`.
+  list. Redirect to a file when you need an artifact: `archsage report . --plugins <lang> --prompt HK > prompt.md`.
 
 ### 7.2 `docs <lang> <subject>` — print the raw principle doc ✅
 
@@ -218,8 +218,8 @@ language is the **first positional argument** — there is no `--plugin` flag. B
 lists available languages; `docs <lang>` lists that language's subject catalog:
 
 ```bash
-code-ranker docs rust HK   # the resolved plugins/rust/HK.md
-code-ranker docs base HK   # the language-agnostic base doc
+archsage docs rust HK   # the resolved plugins/rust/HK.md
+archsage docs base HK   # the language-agnostic base doc
 ```
 
 ### 7.3 Existing prompt surfaces ✅
@@ -229,9 +229,9 @@ code-ranker docs base HK   # the language-agnostic base doc
   (`render_prompt`).
 - HTML viewer Prompt Generator — interactive, builds the prompt around the user's
   live node selection (`composePrompt` in
-  [`export-popup.js`](../crates/code-ranker-viewer/src/assets/export-popup.js)).
+  [`export-popup.js`](../crates/archsage-viewer/src/assets/export-popup.js)).
 
-See the full flag reference in [code-ranker-cli/CLI.md](code-ranker-cli/CLI.md).
+See the full flag reference in [archsage-cli/CLI.md](archsage-cli/CLI.md).
 
 ---
 
@@ -239,10 +239,10 @@ See the full flag reference in [code-ranker-cli/CLI.md](code-ranker-cli/CLI.md).
 
 ### 8.1 The data ✅
 
-The framing prose lives in [`metrics/prompt.md`](../crates/code-ranker-graph/metrics/prompt.md)
+The framing prose lives in [`metrics/prompt.md`](../crates/archsage-graph/metrics/prompt.md)
 as Markdown `## <field>` sections (parsed by `prompt_template()` in `builtin.rs`; a
 project may substitute its own via `prompt_template_from()`), and is carried in the
-snapshot as [`PromptTemplate`](../crates/code-ranker-plugin-api/src/principle.rs) so the
+snapshot as [`PromptTemplate`](../crates/archsage-plugin-api/src/principle.rs) so the
 CLI and the viewer render identical text from one source. Unlike the principle/metric
 corpus, `prompt.md` is **internal template prose**: it sits next to `builtin.toml`
 (not under `plugins/`) and is not a `<lang>/<ID>` doc.
@@ -250,7 +250,7 @@ corpus, `prompt.md` is **internal template prose**: it sits next to `builtin.tom
 | Field | Role |
 |---|---|
 | `intro` | one-line intent under the title |
-| `doc_note` | how to read the full principle — points at the offline `code-ranker docs <lang> <id>` command (`{id}` → active principle/metric id, `{lang}` → resolved language), not a network URL |
+| `doc_note` | how to read the full principle — points at the offline `archsage docs <lang> <id>` command (`{id}` → active principle/metric id, `{lang}` → resolved language), not a network URL |
 | `task` | the task-protocol bullets (`{id}` → active principle id, `{lang}` → resolved language) |
 | `focus` | closing emphasis line |
 | `cycle_note` | note prepended to a single dependency-cycle's module list |
@@ -261,9 +261,9 @@ The prompt's Markdown skeleton (`# title` / `## Summary` / `## Task` /
 `## Modules ordered by` / `## Connections`) is currently hand-assembled in **three**
 places that must stay in sync:
 
-- `compose_prompt` — [`recommend/prompt.rs`](../crates/code-ranker-cli/src/recommend/prompt.rs) (CLI `prompt`)
-- `render_prompt` — [`check.rs`](../crates/code-ranker-cli/src/check.rs) (gate `--output-format prompt`)
-- `composePrompt` — [`export-popup.js`](../crates/code-ranker-viewer/src/assets/export-popup.js) (viewer)
+- `compose_prompt` — [`recommend/prompt.rs`](../crates/archsage-cli/src/recommend/prompt.rs) (CLI `prompt`)
+- `render_prompt` — [`check.rs`](../crates/archsage-cli/src/check.rs) (gate `--output-format prompt`)
+- `composePrompt` — [`export-popup.js`](../crates/archsage-viewer/src/assets/export-popup.js) (viewer)
 
 🔜 **Plan:** the static **principle head** (title / intro / summary / doc-link / task
 / focus) is pre-rendered once by the shared engine (§4) and embedded in the snapshot;
@@ -288,10 +288,10 @@ and JS.
 | `report --prompt <ID>` | ✅ |
 | `docs <lang> <subject>` | ✅ |
 | Manifest composer (`compose.rs`: `doc:base` + `from`/`to`) + `resolve_doc` wiring | ✅ |
-| `code-ranker docs` build subcommand + corpus Pages publishing (Variant B) | ✗ removed — corpus is binary-embedded only, not served over a URL |
+| `archsage docs` build subcommand + corpus Pages publishing (Variant B) | ✗ removed — corpus is binary-embedded only, not served over a URL |
 | `base/` + per-language manifest migration | ◐ all `rust/` docs migrated; `python`/`typescript` 🔜 |
 | `doc_base` → Pages URL (activation) | ✗ dropped with corpus Pages publishing |
 | Pre-render prompt head into the snapshot (de-dup Rust↔JS) | ✗ deferred — net-negative (bloats the snapshot to remove ~20 stable JS lines) |
 
 See also: [customization/config-resolution.md](customization/config-resolution.md) ·
-[customization/README.md](customization/README.md) · [code-ranker-cli/CLI.md](code-ranker-cli/CLI.md).
+[customization/README.md](customization/README.md) · [archsage-cli/CLI.md](archsage-cli/CLI.md).

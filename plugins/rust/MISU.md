@@ -392,7 +392,7 @@ A pragmatic heuristic: encode invariants that **multiple consumers**
 need. A single-use invariant ("this function takes a slice that must
 have an even number of elements") may be cheaper as a debug-assert.
 
-<!-- doc:base "How code-ranker detects representable-invalid-state risk" -->
+<!-- doc:base "How archsage detects representable-invalid-state risk" -->
 
 <!-- doc:base "Suggested recommendation template" -->
 

@@ -42,7 +42,7 @@ depends on the runtime*:
 - **— MISSING** — no such crate on crates.io.
 
 > A COMPAT grammar still needs a thin plugin (`mod.rs` + `config.toml` +
-> `dialect.rs`, or reuse of a shared dialect) per `crates/code-ranker-plugins/src/languages/README.md`.
+> `dialect.rs`, or reuse of a shared dialect) per `crates/archsage-plugins/src/languages/README.md`.
 > "Compatible" here means only *the crate will link against our runtime*.
 
 ## Already wired in this workspace

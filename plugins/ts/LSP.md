@@ -415,10 +415,10 @@ The mitigation: state the contract in the interface's TSDoc, version
 it, and treat contract changes as semver-major events even when no
 type changes.
 
-## How code-ranker detects LSP risk
+## How archsage detects LSP risk
 
 LSP violations are usually invisible to a graph analyzer — they live
-in implementation bodies and runtime behaviour. But code-ranker can
+in implementation bodies and runtime behaviour. But archsage can
 flag *structural risk*:
 
 | Signal | LSP interpretation |
@@ -430,7 +430,7 @@ flag *structural risk*:
 | `equals` and `hashCode` over non-overlapping field sets | Direct consistency violation. |
 
 The honest answer is that LSP is mostly a documentation discipline —
-code-ranker's contribution is to *flag interfaces that have no
+archsage's contribution is to *flag interfaces that have no
 contract section* and to *recommend writing one*, not to verify
 behaviour.
 

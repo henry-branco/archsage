@@ -1,23 +1,20 @@
-# code-ranker — AI agent skill
+# archsage — AI agent skill
 
-A short playbook for an AI assistant driving `code-ranker`. Full flag reference:
-[CLI.md](code-ranker-cli/CLI.md); metrics and rules: [ERRORS.md](code-ranker-cli/ERRORS.md);
-copy-paste recipes (one command per scenario): [USE-CASES.md](code-ranker-cli/USE-CASES.md).
+A short playbook for an AI assistant driving `archsage`. Full flag reference:
+[CLI.md](archsage-cli/CLI.md); metrics and rules: [ERRORS.md](archsage-cli/ERRORS.md);
+copy-paste recipes (one command per scenario): [USE-CASES.md](archsage-cli/USE-CASES.md).
 
 ## Install
 
-If a `code-ranker` command errors with "command not found" (the binary isn't
-installed), install it via the channel that matches the project's existing
-toolchain — reuse what the user already has rather than introducing a new one:
+If an `archsage` command errors with "command not found", install it from source
+(needs a Rust toolchain). It is not on crates.io, npm or PyPI yet, so do not
+install a package of that name from there:
 
 ```sh
-cargo install code-ranker     # Rust project (Cargo on PATH)
-npm install -g code-ranker    # web / JS / TS project (npm on PATH)
-pip install code-ranker       # Python project (pip / uv / pipx)
+cargo install --git https://github.com/henry-branco/archsage archsage
 ```
 
-All channels ship the same binary. Full guide (universal shell installer, Docker,
-platform notes): [installation.md](installation.md).
+Full guide: [installation.md](installation.md).
 
 ## Two commands
 
@@ -26,17 +23,17 @@ platform notes): [installation.md](installation.md).
   advisory **`scorecard`** (console triage) / **`prompt`** (LLM prompt). Always
   exits `0`.
 - **`docs <lang> <subject>`** — prints a reference doc to the terminal (no analysis; always
-  exits `0`). Run `code-ranker docs <lang> ai` to bootstrap this playbook: with a language
+  exits `0`). Run `archsage docs <lang> ai` to bootstrap this playbook: with a language
   specified it prints the full playbook + principle/metric catalog; bare `docs` lists
   available languages.
 
 `[input]` is polymorphic: a directory is analyzed; a `.json` snapshot is read
-back with no re-analysis. Keep old `.code-ranker/` snapshots — they are baselines.
+back with no re-analysis. Keep old `.archsage/` snapshots — they are baselines.
 
 `check` / `report` analyze **all** languages auto-detected from project markers and
 produce one report covering every language — a directory with markers for several
 (e.g. Rust + Markdown) just analyzes both, no error. To pin the set explicitly, pass
-`--plugins <a,b,...>` or set `[plugins] enabled = [...]` in a `code-ranker.toml` at the project
+`--plugins <a,b,...>` or set `[plugins] enabled = [...]` in an `archsage.toml` at the project
 root. When a `--prompt <ID>` or `--focus` resolves in two or more languages, add
 `--language <name>` to pick which one to focus.
 
@@ -49,7 +46,7 @@ Focus on these; treat everything else as secondary.
   module on a busy crossroads of incoming/outgoing dependencies. Full
   diagnose-and-split workflow (measure one file, list its fan_in/fan_out, find
   the mixed scenarios, split, verify with a before/after diff report): run
-  `code-ranker docs <lang> HK` (prints the full principle to the terminal, offline).
+  `archsage docs <lang> HK` (prints the full principle to the terminal, offline).
 
 **Strategy:** fix one thing at a time, worst-first. Cycles (ADP) are structural —
 clear them first; then coupling (HK). Focus on one metric or principle with `--focus` and inspect
@@ -61,29 +58,29 @@ One thing per pass, worst-first.
 
 ```sh
 # 1. Find what to fix. The gate verdict:
-code-ranker check . --plugins <lang>
+archsage check . --plugins <lang>
 #    …or focus one metric or principle in the triage (cycle = ADP, then hk, sloc, cognitive, …):
-code-ranker report . --plugins <lang> --output.scorecard --focus cycle --top 1
+archsage report . --plugins <lang> --output.scorecard --focus cycle --top 1
 
 # 2. Get the actionable fix-prompt for a named principle (pick it from the scorecard):
-code-ranker report . --plugins <lang> --prompt cycle --top 1
+archsage report . --plugins <lang> --prompt cycle --top 1
 #    …or get a focused fix-prompt directly (metric- or principle-framed):
-code-ranker report . --plugins <lang> --prompt hk --top 1
+archsage report . --plugins <lang> --prompt hk --top 1
 
 # 3. Review it; propose the fix to the user and get agreement.
 
 # 4. Snapshot the BEFORE state:
-code-ranker report . --plugins <lang> --output.json.path=.code-ranker/before.json
+archsage report . --plugins <lang> --output.json.path=.archsage/before.json
 
 # 5. Apply the fix.
 
 # 6. Run all tests.
 
 # 7. Render the before/after report and open it:
-code-ranker report . --plugins <lang> --baseline .code-ranker/before.json \
-  --output.json.path=.code-ranker/after.json \
-  --output.html.path=.code-ranker/after.html
-open .code-ranker/after.html          # macOS; xdg-open on Linux
+archsage report . --plugins <lang> --baseline .archsage/before.json \
+  --output.json.path=.archsage/after.json \
+  --output.html.path=.archsage/after.html
+open .archsage/after.html          # macOS; xdg-open on Linux
 
 # 8. Repeat until clean.
 ```
@@ -116,22 +113,22 @@ One command gates **and** emits the fix-prompt — no `||`, no second command. W
 fix-prompt for **exactly the violations that failed the gate**:
 
 ```sh
-code-ranker check . --output-format prompt
+archsage check . --output-format prompt
 # exit 0  → no violations, the agent stops
 # exit≠0  → stdout is the fix-prompt; hand it to the agent, it fixes, you re-run
 ```
 
-The prompt is built from the gate's own violations (the thresholds in `code-ranker.toml`),
+The prompt is built from the gate's own violations (the thresholds in `archsage.toml`),
 so it always describes what actually failed — no separate principle selection, no
 threshold mismatch.
 
 ## Cheat sheet
 
 ```sh
-code-ranker report . --plugins <lang> --output.scorecard                    # triage: all principles
-code-ranker report . --plugins <lang> --output.scorecard --focus hk --top 1 # focus one metric or principle
-code-ranker report . --plugins <lang> --prompt hk --top 1                    # LLM fix-prompt for a named principle/metric
-code-ranker check  . --plugins <lang> --baseline base.json --output-format json   # CI regression verdict
+archsage report . --plugins <lang> --output.scorecard                    # triage: all principles
+archsage report . --plugins <lang> --output.scorecard --focus hk --top 1 # focus one metric or principle
+archsage report . --plugins <lang> --prompt hk --top 1                    # LLM fix-prompt for a named principle/metric
+archsage check  . --plugins <lang> --baseline base.json --output-format json   # CI regression verdict
 ```
 
 ## Gotchas
@@ -150,4 +147,4 @@ code-ranker check  . --plugins <lang> --baseline base.json --output-format json 
   stdout; redirect to a file when you need an artifact. For a broader view use `--output.scorecard`.
 - `--top N` is a reporting limit (`--top 1` = the single worst); use it instead
   of a non-existent `--index`.
-- Don't delete `.code-ranker/` snapshots — they are your baselines for diffs.
+- Don't delete `.archsage/` snapshots — they are your baselines for diffs.

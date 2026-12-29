@@ -13,7 +13,7 @@ Henry and Kafura's 1981 metric combines three signals into one number:
 - **fan_out** — how many modules this one depends on (outgoing edges).
 - **sloc** — the module's size in source lines of code.
 
-Code Ranker computes `HK = sloc × (fan_in × fan_out)²`. The `(fan_in × fan_out)`
+ArchSage computes `HK = sloc × (fan_in × fan_out)²`. The `(fan_in × fan_out)`
 product is squared, so coupling dominates: a small file wired into many
 collaborators on both sides scores far higher than a large but isolated file.
 The intuition is that information flowing *through* a module — in from its
@@ -117,7 +117,7 @@ for the *next* file that crosses the line.
 This is the exception, not the default. Raise the ceiling only for a NEW,
 genuine hub you have proven irreducible; for everything else, prefer the split.
 
-## How code-ranker surfaces it
+## How archsage surfaces it
 
 HK is a first-class node metric (`hk`), the default sort, and the `HK` principle
 in the Prompt Generator. The principle ranks modules worst-first by HK and
@@ -137,7 +137,7 @@ a budget (worst-first; `--top 1` for just the single worst), each finding a
 self-contained where/issue/why/fix block you can paste into an AI assistant:
 
 ```bash
-code-ranker report --plugins <lang> --output.scorecard --focus hk
+archsage report --plugins <lang> --output.scorecard --focus hk
 ```
 
 In a monorepo / workspace, scope the ranking to the crate or package you own with
@@ -153,7 +153,7 @@ or the ADP/cycle view that `--focus-path` never narrows, still prints a plain
 module regardless of threshold:
 
 ```bash
-code-ranker report --plugins <lang> --output.scorecard --focus hk --focus-path src --severity info --top 10
+archsage report --plugins <lang> --output.scorecard --focus hk --focus-path src --severity info --top 10
 ```
 
 HK is `sloc × (fan_in × fan_out)²`: the coupling term is squared, so a unit dropped
@@ -169,7 +169,7 @@ code-dependency (`uses`) edges that drive fan_in/fan_out. No `jq`, no snapshot t
 query:
 
 ```bash
-code-ranker report --plugins <lang> --prompt HK --top 1
+archsage report --plugins <lang> --prompt HK --top 1
 ```
 
 The connection list says *which* modules couple; it does not say *why*. For that,
@@ -244,31 +244,31 @@ the split, apply it, run the test suite, then diff **after** against the
 baseline and render the HTML report:
 
 ```bash
-# BEFORE — baseline snapshot (keep .code-ranker/ snapshots; they are baselines):
-code-ranker report --plugins <lang> --output.json.path=.code-ranker/before.json
+# BEFORE — baseline snapshot (keep .archsage/ snapshots; they are baselines):
+archsage report --plugins <lang> --output.json.path=.archsage/before.json
 
 #   …apply the split, then run the full test suite…
 
 # AFTER — diff against the baseline + render the HTML diff report:
-code-ranker report --plugins <lang> \
-  --baseline .code-ranker/before.json \
-  --output.json.path=.code-ranker/after.json \
-  --output.html.path=.code-ranker/after.html
+archsage report --plugins <lang> \
+  --baseline .archsage/before.json \
+  --output.json.path=.archsage/after.json \
+  --output.html.path=.archsage/after.html
 
 # Confirm the hotspot's HK actually dropped (and no sibling rose past it) —
 # re-rank with the scorecard, or let the gate decide (exit 0 = no breach):
-code-ranker report --plugins <lang> --output.scorecard --focus hk
-code-ranker check --plugins <lang> --threshold file.hk=100000
+archsage report --plugins <lang> --output.scorecard --focus hk
+archsage check --plugins <lang> --threshold file.hk=100000
 ```
 
 Then **surface the report to the user**: print its absolute path and offer to
 open it, so the before/after crossroads is one click away.
 
 ```bash
-echo "HK diff report: $(cd .code-ranker && pwd)/after.html"
+echo "HK diff report: $(cd .archsage && pwd)/after.html"
 # Suggest opening it:
-#   open      .code-ranker/after.html   # macOS
-#   xdg-open  .code-ranker/after.html   # Linux
+#   open      .archsage/after.html   # macOS
+#   xdg-open  .archsage/after.html   # Linux
 ```
 
 Read the result, don't assume it: if the file's HK did not drop, or a sibling's

@@ -261,9 +261,9 @@ implementations heterogeneously (a `list<Renderer>` of different
 concrete types) or when avoiding specialization for build time. There
 is no LSP-style penalty either way; DIP is honoured regardless.
 
-## How code-ranker detects DIP violations
+## How archsage detects DIP violations
 
-Code Ranker's package-level graph is precisely the DIP arrow:
+ArchSage's package-level graph is precisely the DIP arrow:
 
 | Signal | DIP interpretation |
 |---|---|
@@ -271,9 +271,9 @@ Code Ranker's package-level graph is precisely the DIP arrow:
 | `domain` package's dependency config lists I/O packages | Same. |
 | Interface defined in an infra package is used from the domain package | Interface is in the wrong place. |
 | Package-level cycle between `domain` and an infra package | Bidirectional dependency — DIP is bilaterally violated. |
-| `lib`-categorized package depends on a `module`/`app`/`example`-categorized package | Layer violation flag. Already covered by code-ranker's layer-violations report. |
+| `lib`-categorized package depends on a `module`/`app`/`example`-categorized package | Layer violation flag. Already covered by archsage's layer-violations report. |
 
-Cross-references to existing code-ranker capabilities:
+Cross-references to existing archsage capabilities:
 
 - The **layer-violations** view in the analysis report directly maps:
   "no lib should depend on a module/app/example package".

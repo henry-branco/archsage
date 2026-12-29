@@ -94,6 +94,84 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 
 [[package]]
+name = "archsage"
+version = "5.0.4"
+dependencies = [
+ "anyhow",
+ "archsage-graph",
+ "archsage-plugin-api",
+ "archsage-plugins",
+ "archsage-viewer",
+ "chrono",
+ "clap",
+ "globset",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "archsage-graph"
+version = "5.0.4"
+dependencies = [
+ "archsage-plugin-api",
+ "cel",
+ "chrono",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "archsage-plugin-api"
+version = "5.0.4"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "inventory",
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "archsage-plugins"
+version = "5.0.4"
+dependencies = [
+ "anyhow",
+ "archsage-graph",
+ "archsage-plugin-api",
+ "cargo_metadata",
+ "ignore",
+ "inventory",
+ "proc-macro2",
+ "serde",
+ "syn",
+ "tempfile",
+ "toml",
+ "tree-sitter",
+ "tree-sitter-c",
+ "tree-sitter-c-sharp",
+ "tree-sitter-cpp",
+ "tree-sitter-go",
+ "tree-sitter-javascript",
+ "tree-sitter-python",
+ "tree-sitter-rust",
+ "tree-sitter-typescript",
+ "which",
+]
+
+[[package]]
+name = "archsage-viewer"
+version = "5.0.4"
+dependencies = [
+ "anyhow",
+ "archsage-graph",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -265,84 +343,6 @@ name = "clap_lex"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9"
-
-[[package]]
-name = "code-ranker"
-version = "5.0.4"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "code-ranker-graph",
- "code-ranker-plugin-api",
- "code-ranker-plugins",
- "code-ranker-viewer",
- "globset",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "code-ranker-graph"
-version = "5.0.4"
-dependencies = [
- "cel",
- "chrono",
- "code-ranker-plugin-api",
- "serde",
- "serde_json",
- "toml",
-]
-
-[[package]]
-name = "code-ranker-plugin-api"
-version = "5.0.4"
-dependencies = [
- "anyhow",
- "chrono",
- "inventory",
- "serde",
- "toml",
-]
-
-[[package]]
-name = "code-ranker-plugins"
-version = "5.0.4"
-dependencies = [
- "anyhow",
- "cargo_metadata",
- "code-ranker-graph",
- "code-ranker-plugin-api",
- "ignore",
- "inventory",
- "proc-macro2",
- "serde",
- "syn",
- "tempfile",
- "toml",
- "tree-sitter",
- "tree-sitter-c",
- "tree-sitter-c-sharp",
- "tree-sitter-cpp",
- "tree-sitter-go",
- "tree-sitter-javascript",
- "tree-sitter-python",
- "tree-sitter-rust",
- "tree-sitter-typescript",
- "which",
-]
-
-[[package]]
-name = "code-ranker-viewer"
-version = "5.0.4"
-dependencies = [
- "anyhow",
- "code-ranker-graph",
- "serde_json",
- "tempfile",
-]
 
 [[package]]
 name = "colorchoice"
