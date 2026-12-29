@@ -104,11 +104,167 @@ fn file_to_module_path_maps_and_rejects() {
 #[test]
 fn absolute_base_resolves_relative_imports() {
     // A non-relative base passes through unchanged.
-    assert_eq!(absolute_base("pkg.mod", "a.b"), "pkg.mod");
+    assert_eq!(absolute_base("pkg.mod", "a.b", false), "pkg.mod");
     // `.utils` → a sibling under the current package.
-    assert_eq!(absolute_base(".utils", "pkg.mod"), "pkg.utils");
+    assert_eq!(absolute_base(".utils", "pkg.mod", false), "pkg.utils");
     // Bare `.` (no suffix) → the current package itself (suffix-empty branch).
-    assert_eq!(absolute_base(".", "pkg.mod"), "pkg");
+    assert_eq!(absolute_base(".", "pkg.mod", false), "pkg");
     // `..x` walks above the single-segment root → pkg empty, the suffix wins.
-    assert_eq!(absolute_base("..x", "a"), "x");
+    assert_eq!(absolute_base("..x", "a", false), "x");
+    // `pkg/sub/__init__.py` IS `pkg.sub`: one dot stays there, two go to `pkg`.
+    assert_eq!(absolute_base(".z", "pkg.sub", true), "pkg.sub.z");
+    assert_eq!(absolute_base(".", "pkg.sub", true), "pkg.sub");
+    assert_eq!(absolute_base("..z", "pkg.sub", true), "pkg.z");
+}
+
+/// Analyze `files` (path, content) in a temp workspace → sorted
+/// `"source -> target"` edges, workspace-relative.
+fn edges_of(files: &[(&str, &str)]) -> Vec<String> {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let root = tmp.path();
+    for (path, content) in files {
+        crate::test_support::write_file(root, path, content);
+    }
+    let g = analyze(root, false, &crate::test_support::IGNORE_ALL).unwrap();
+    let rel = |id: &str| {
+        Path::new(id)
+            .strip_prefix(root)
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_else(|_| id.to_string())
+    };
+    let mut out: Vec<String> = g
+        .edges
+        .iter()
+        .map(|e| format!("{} -> {}", rel(&e.source), rel(&e.target)))
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn relative_imports_in_package_init_resolve() {
+    assert_eq!(
+        edges_of(&[
+            (
+                "shop/__init__.py",
+                "from .app import A\nfrom . import util\n"
+            ),
+            ("shop/app.py", "A = 1\n"),
+            ("shop/util.py", ""),
+            (
+                "shop/sub/__init__.py",
+                "from ..app import A\nfrom .z import Z\n"
+            ),
+            ("shop/sub/z.py", "Z = 1\n"),
+        ]),
+        [
+            "shop/__init__.py -> shop/app.py",
+            "shop/__init__.py -> shop/util.py",
+            "shop/sub/__init__.py -> shop/app.py",
+            "shop/sub/__init__.py -> shop/sub/z.py",
+        ]
+    );
+}
+
+#[test]
+fn src_layout_absolute_imports_resolve() {
+    // A real cycle between `a` and `b`, plus a test importing the package from
+    // outside `src/`. `b` lazily imports inside a function.
+    assert_eq!(
+        edges_of(&[
+            ("pyproject.toml", ""),
+            ("src/shop/__init__.py", ""),
+            ("src/shop/a.py", "from shop.b import B\nimport json\n"),
+            ("src/shop/b.py", "def f():\n    from shop.a import A\n"),
+            ("tests/test_a.py", "from shop.a import A\n"),
+        ]),
+        [
+            "src/shop/a.py -> ext:json",
+            "src/shop/a.py -> src/shop/b.py",
+            "src/shop/b.py -> src/shop/a.py",
+            "tests/test_a.py -> src/shop/a.py",
+        ]
+    );
+}
+
+#[test]
+fn src_with_init_is_a_package_not_a_root() {
+    assert_eq!(
+        edges_of(&[
+            ("src/__init__.py", ""),
+            ("src/a.py", "from src.b import B\nimport json\n"),
+            ("src/b.py", ""),
+            ("src/json.py", ""),
+        ]),
+        ["src/a.py -> ext:json", "src/a.py -> src/b.py"]
+    );
+}
+
+#[test]
+fn monorepo_imports_resolve_within_and_across_projects() {
+    assert_eq!(
+        edges_of(&[
+            ("services/api/pyproject.toml", ""),
+            ("services/api/api/__init__.py", ""),
+            ("services/api/api/h.py", ""),
+            (
+                "services/api/api/x.py",
+                "from core.k import K\nfrom api.h import H\n"
+            ),
+            ("services/core/pyproject.toml", ""),
+            ("services/core/src/core/__init__.py", ""),
+            ("services/core/src/core/k.py", ""),
+        ]),
+        [
+            "services/api/api/x.py -> services/api/api/h.py",
+            "services/api/api/x.py -> services/core/src/core/k.py",
+        ]
+    );
+}
+
+#[test]
+fn same_named_packages_resolve_to_the_nearest_project() {
+    // `one` and `two` both ship `app`: each sees its own. `three` has none, and
+    // guessing between the two would invent coupling → external.
+    assert_eq!(
+        edges_of(&[
+            ("one/setup.py", ""),
+            ("one/app/__init__.py", ""),
+            ("one/app/m.py", ""),
+            ("one/app/x.py", "from app.m import M\n"),
+            ("two/setup.py", ""),
+            ("two/app/__init__.py", ""),
+            ("two/app/m.py", ""),
+            ("two/app/x.py", "from app.m import M\n"),
+            ("three/setup.py", ""),
+            ("three/x.py", "from app.m import M\n"),
+        ]),
+        [
+            "one/app/x.py -> one/app/m.py",
+            "three/x.py -> ext:app",
+            "two/app/x.py -> two/app/m.py",
+        ]
+    );
+}
+
+#[test]
+fn loose_module_elsewhere_does_not_capture_a_third_party_import() {
+    assert_eq!(
+        edges_of(&[
+            ("one/setup.py", ""),
+            ("one/yaml.py", ""),
+            ("two/setup.py", ""),
+            ("two/x.py", "import yaml\n"),
+            // A package's parent directory is a root for the package only.
+            ("lib/pkg/__init__.py", ""),
+            ("lib/pkg/m.py", "import yaml\nfrom pkg.n import N\n"),
+            ("lib/pkg/n.py", ""),
+            ("lib/yaml.py", ""),
+        ]),
+        [
+            "lib/pkg/m.py -> ext:yaml",
+            "lib/pkg/m.py -> lib/pkg/n.py",
+            "two/x.py -> ext:yaml",
+        ]
+    );
 }

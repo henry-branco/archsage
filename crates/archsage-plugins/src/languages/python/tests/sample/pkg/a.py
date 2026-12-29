@@ -5,7 +5,7 @@ import os  # plain external (stdlib) — DETECTED → External node `os`.
 import os.path  # dotted external — DETECTED, still top-level package `os`.
 import json as _json  # aliased external — DETECTED → External node `json`.
 
-from pkg import b  # file→file import — DETECTED (a.py → b.py).
+import pkg.b as b  # aliased submodule import — DETECTED (a.py → b.py).
 from pkg.c import gamma, helper  # grouped submodule import — DETECTED (a.py → c.py).
 from .c import CONST  # relative submodule import — DETECTED (a.py → c.py, deduped).
 
