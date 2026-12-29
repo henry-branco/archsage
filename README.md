@@ -86,7 +86,7 @@ No network, no analytics, no telemetry. Open in any browser, share as a file.
 
 ```sh
 cargo install archsage   # builds with a Rust toolchain, 1.88 or newer
-pip install archsage     # prebuilt for Linux, Apple silicon and Windows x64
+pip install archsage     # prebuilt for Linux and Windows x64; needs Rust elsewhere
 ```
 
 More in [docs/installation.md](https://github.com/henry-branco/archsage/blob/main/docs/installation.md).

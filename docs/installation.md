@@ -8,8 +8,9 @@ cargo install archsage
 pip install archsage
 ```
 
-PyPI has prebuilt binaries for Linux (x86_64, aarch64), macOS on Apple silicon and
-Windows (x86_64). Elsewhere pip builds from source and needs a Rust toolchain.
+PyPI has prebuilt binaries for Linux (x86_64, aarch64) and Windows (x86_64).
+Elsewhere, including macOS, pip builds from source unless a binary for your system
+is listed on PyPI, and that needs a Rust toolchain.
 
 ArchSage is not on npm or Docker Hub.
 
