@@ -23,7 +23,7 @@ use std::sync::LazyLock;
 mod imports;
 #[cfg(test)]
 use imports::normalize_path;
-use imports::{MODULE, extract_import_specifiers, file_to_mod_path, resolve_import};
+use imports::{MODULE, extract_import_specifiers, file_to_mod_path, is_relative, resolve_import};
 
 /// Walk skip lists the ECMAScript file collector prunes on, resolved once from
 /// `ecmascript/config.toml`. `dirs` match a path component exactly; `suffixes`
@@ -301,13 +301,9 @@ fn build_file_index(workspace: &Path, files: &[PathBuf]) -> HashMap<String, Path
 /// Extract the package name for a bare (non-relative, non-alias) import
 /// specifier: `react` → `react`, `lodash/fp` → `lodash`,
 /// `@scope/pkg/sub` → `@scope/pkg`.
-/// Returns `None` for relative (`./`, `../`) and `@/` alias specifiers.
+/// Returns `None` for relative (`./`, `../`, `.`, `..`) and `@/` alias specifiers.
 pub fn external_package(spec: &str) -> Option<String> {
-    if spec.starts_with("./")
-        || spec.starts_with("../")
-        || spec.starts_with(MODULE.alias_prefix.as_str())
-        || spec.is_empty()
-    {
+    if is_relative(spec) || spec.starts_with(MODULE.alias_prefix.as_str()) || spec.is_empty() {
         return None;
     }
     let mut it = spec.split('/');
