@@ -40,10 +40,10 @@ jobs:
           # Same trick for the `--doc` corpus: the plugins/ tree lives at the
           # repo root (outside the crate, so not in the published tarball by
           # default). Copy it into the CLI crate so `cargo publish` packs it and
-          # `cargo install code-ranker` embeds the full corpus; build.rs prefers
+          # `cargo install archsage` embeds the full corpus; build.rs prefers
           # this package-local copy over the repo-root tree. `--allow-dirty` covers it.
-          cp -R plugins crates/code-ranker-cli/plugins
-          for c in code-ranker-plugin-api code-ranker-graph code-ranker-plugins code-ranker-viewer code-ranker; do
+          cp -R plugins crates/archsage-cli/plugins
+          for c in archsage-plugin-api archsage-graph archsage-plugins archsage-viewer archsage; do
             echo "==> publishing $c"
             attempt=0
             until cargo publish -p "$c" --allow-dirty 2>&1 | tee /tmp/pub-$c.log | grep -qE "Published"; do

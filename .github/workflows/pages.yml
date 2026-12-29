@@ -1,12 +1,12 @@
-# Publishes the code-ranker HTML report for the default branch to GitHub Pages,
+# Publishes the archsage HTML report for the default branch to GitHub Pages,
 # so the latest structure view is always live at the repo's Pages URL — the
 # GitHub equivalent of browsing a GitLab job artifact. Dogfoods `report` (the
 # CI test job already dogfoods the `check` gate).
 name: Pages
 
+# Manual until GitHub Pages is enabled in the repository settings; then restore
+# `push: branches: [main]`.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 # Pages needs these; id-token is for the deploy attestation.
@@ -41,7 +41,7 @@ jobs:
         # job-written files as dirty).
         run: |
           mkdir -p site
-          cargo run -q -p code-ranker -- report . \
+          cargo run -q -p archsage -- report . \
             --git.branch=main \
             --git.commit="$GITHUB_SHA" \
             --git.dirty-files=0 \
