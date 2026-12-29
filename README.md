@@ -14,7 +14,7 @@ Structural-analysis tool for **Rust** (production-ready) plus **Python, TypeScri
 
 **👉 Map your codebase's worst structural problems in 30 seconds — [jump to the Rust quick start](#rust-quick-start) and run it on your repo now.**
 
-**Status:** 0.1.0 — the Rust analyzer is production-ready; the other languages are beta, so their output shapes may still change.
+**Status:** 0.1.1 — the Rust analyzer is production-ready; the other languages are beta, so their output shapes may still change.
 
 ## Rust quick start
 
