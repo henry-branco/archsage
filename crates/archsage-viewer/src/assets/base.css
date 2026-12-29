@@ -6,6 +6,7 @@ header { background: #2c3e50; color: #fff; padding: 8px 24px; }
 .header-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 32px; }
 .header-brand { position: relative; display: inline-flex; align-items: baseline;
                 white-space: nowrap; margin-right: 4px; text-decoration: none; }
+.header-logo { align-self: center; flex: none; margin-right: 6px; }
 .header-brand-name { font-size: 15px; font-weight: 800; letter-spacing: .02em; color: #1abc9c; }
 /* Exact version: sits just under the brand, absolutely positioned so it never
    grows the header; hidden until the header is hovered, then fades in. */
